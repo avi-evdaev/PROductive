@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>PROductive</title>
+  <!-- GitHub Pages shows this file for any address that does not exist. Up to build 41 the pages
+       sat in the root folder, so old bookmarks and open tabs are sent to the new address.
+       Everything is inline: this page can appear at any depth, where relative links would break. -->
+  <script>
+    (function () {
+      const MOVED = {
+        "habits.html": "pages/productivity/habits.html",
+        "pomodoro.html": "pages/productivity/pomodoro.html",
+        "nutrition.html": "pages/fitness/nutrition.html",
+        "macros.html": "pages/fitness/macros.html",
+        "weight.html": "pages/fitness/weight.html",
+        "reading.html": "pages/literature/reading.html",
+        "quotes.html": "pages/literature/quotes.html",
+      };
+      // github.io/<repository>/<file>
+      const [, repository, ...rest] = location.pathname.split("/");
+      const root = "/" + repository + "/";
+      const file = rest.join("/");
+      // replace, not assign: the Back button must not return to the dead address
+      location.replace(root + (Object.hasOwn(MOVED, file) ? MOVED[file] : ""));
+    })();
+  </script>
+</head>
+<body style="background:#0b0b12"></body>
+</html>

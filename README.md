@@ -30,6 +30,7 @@ Plain static files, no build step. Firebase handles sign-in and data.
 
 ```
 index.html      home page
+404.html        sends old page addresses to the new ones
 sw.js           service worker: makes the app open offline
 manifest.json   name, icon and colours of the installed app
 pages/          one folder per section, one .html + .js per page

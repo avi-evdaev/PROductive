@@ -17,6 +17,7 @@ const FIREBASE_FILES = ["app", "auth", "firestore"].map(
 // Every file of the app. Add new files here, otherwise they only work offline after being opened once.
 const APP_FILES = [
   "./",
+  "404.html",
   "manifest.json",
   "assets/apple-touch-icon.png",
   "assets/favicon.png",
@@ -106,7 +107,17 @@ async function answerAppFile(request) {
   if (saved) {
     return saved;
   }
-  const response = await fetch(request);
+  let response;
+  try {
+    response = await fetch(request);
+  } catch (err) {
+    // offline at an address that is not saved: 404.html sends old addresses to the right page
+    const fallback = request.mode === "navigate" ? await cache.match("404.html") : undefined;
+    if (fallback) {
+      return fallback;
+    }
+    throw err;
+  }
   if (response.status === 200) {
     // a file missing from APP_FILES: keep it from now on
     await cache.put(request, response.clone());

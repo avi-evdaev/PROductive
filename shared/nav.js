@@ -174,7 +174,10 @@
     }
     // updateViaCache "none": always check the server for a new build number, never a cached one
     navigator.serviceWorker.register(new URL("sw.js", ROOT), { updateViaCache: "none" })
-      .catch((err) => console.warn("The app will not work offline:", err));
+      // ask for a new build now: left alone, the browser may put its own check off while the page
+      // keeps making requests, which the database connection does. Offline, this simply fails.
+      .then((registration) => registration.update())
+      .catch((err) => console.warn("Could not check for a new build:", err));
   }
 
   body.insertAdjacentHTML("beforeend", SPRITE);
