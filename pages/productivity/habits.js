@@ -3,10 +3,10 @@ import {
   collection, doc, query, orderBy, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, increment,
   writeBatch, getDocsFromServer,
 } from "../../shared/firebase.js";
-import { AUTO_HABITS, streakDays } from "../../shared/auto-habits.js";
-import { DATE_KEY_PATTERN, dateKey, isValidDay } from "../../shared/dates.js";
+import { AUTO_HABITS, streakDays, lastFoodDay } from "../../shared/auto-habits.js";
+import { DATE_KEY_PATTERN, dateKey, isValidDay, labelFromKey } from "../../shared/dates.js";
 import { createStartDate } from "../../shared/start-date.js";
-import { readTotals, earlierFromStreak, habitTotal, loggedDaysTotal } from "./habit-totals.js";
+import { readTotals, earlierFromStreak, habitTotal, loggedDaysTotal, lastLoggedDay } from "./habit-totals.js";
 
 // Where this page kept its data before it moved to the database
 const LEGACY_KEY = "habitsStreak.habits";
@@ -362,6 +362,23 @@ function makeNumber(value, caption) {
   return cell;
 }
 
+// The name with the last logged day under it. A habit not logged today also gets a red edge.
+function makeTitle(row, name, lastDay) {
+  const today = dateKey(new Date());
+  const title = document.createElement("span");
+  title.className = "title";
+  const last = document.createElement("small");
+  last.className = "last-day";
+  if (lastDay === today) {
+    last.textContent = "Logged today";
+  } else {
+    row.classList.add("missed");
+    last.textContent = lastDay === null ? "Not logged yet" : "Last logged " + labelFromKey(lastDay);
+  }
+  title.append(name, last);
+  return title;
+}
+
 // Edit mode has three buttons, so the total makes room for them there.
 function makeNumbers(streak, total) {
   return editing ? [makeNumber(streak, "streak")] : [makeNumber(streak, "streak"), makeNumber(total, "total")];
@@ -401,7 +418,7 @@ function makeAutoRow(item, index, total) {
   const slots = editing
     ? [...makeMoveButtons(item, index, total), makeButton("edit", auto.changeLabel, "\u270e", () => openTargetDialog(auto))]
     : [makeSpacer(), makeSpacer()];
-  row.append(name, ...makeNumbers(days, totalDays), ...slots, note);
+  row.append(makeTitle(row, name, lastFoodDay(nutritionByDay)), ...makeNumbers(days, totalDays), ...slots, note);
   return row;
 }
 
@@ -431,7 +448,7 @@ function makeHabitRow(item, index, total) {
       makeButton("inc", "Increment " + habit.name, "+", () => incrementHabit(habit)),
       makeButton("reset", "Reset the streak of " + habit.name, "\u21ba", () => resetHabit(habit)),
     ];
-  row.append(name, ...makeNumbers(habit.count, habitTotal(habit, startDate.day)), ...slots);
+  row.append(makeTitle(row, name, lastLoggedDay(habit)), ...makeNumbers(habit.count, habitTotal(habit, startDate.day)), ...slots);
   return row;
 }
 

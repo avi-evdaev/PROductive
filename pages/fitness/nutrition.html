@@ -19,6 +19,7 @@
   <link rel="modulepreload" href="../../shared/goals.js">
   <link rel="modulepreload" href="../../shared/chart.js">
   <link rel="modulepreload" href="../../shared/dates.js">
+  <link rel="modulepreload" href="../../shared/foods.js">
   <link rel="modulepreload" href="../../shared/start-date.js">
   <link rel="manifest" href="../../manifest.json">
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
@@ -104,6 +105,34 @@
           <div class="dialog-actions">
             <button type="button" id="log-cancel" class="block">Cancel</button>
             <button type="submit" class="block primary">Add</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- the Macros Menu as a list to pick one food from -->
+      <dialog id="pick-dialog" class="dialog" aria-labelledby="pick-title">
+        <form id="pick-form" class="dialog-form">
+          <!-- takes the focus on opening, so no row looks selected before one is tapped -->
+          <h2 id="pick-title" class="dialog-title" tabindex="-1" autofocus>Log food from table</h2>
+          <p id="pick-note" class="dialog-note">Tap the food you ate, then Add.</p>
+          <div id="pick-wrap" class="table-wrap pick-wrap">
+            <table class="macros pick" role="grid" aria-labelledby="pick-title">
+              <thead>
+                <tr>
+                  <th scope="col" class="food">Food</th>
+                  <th scope="col" class="per">Per</th>
+                  <th scope="col" class="num">Cal</th>
+                  <th scope="col" class="num">Protein</th>
+                </tr>
+              </thead>
+              <tbody id="pick-rows"></tbody>
+            </table>
+          </div>
+          <p id="pick-empty" class="dialog-note" hidden>Your Menu is empty. Add foods on the Menu page first.</p>
+          <p id="pick-error" class="error" role="alert" hidden></p>
+          <div class="dialog-actions">
+            <button type="button" id="pick-cancel" class="block">Cancel</button>
+            <button type="submit" id="pick-add" class="block primary" disabled>Add</button>
           </div>
         </form>
       </dialog>

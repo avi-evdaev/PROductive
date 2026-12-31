@@ -44,6 +44,7 @@ const APP_FILES = [
   "shared/chart.js",
   "shared/dates.js",
   "shared/firebase.js",
+  "shared/foods.js",
   "shared/goals.js",
   "shared/nav.js",
   "shared/start-date.js",

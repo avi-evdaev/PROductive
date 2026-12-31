@@ -51,6 +51,13 @@ export function habitTotal(habit, from) {
   return total;
 }
 
+// The last day + was pressed, or null. "earlier" is not used: its lastDay is the day the old number
+// was converted, not a day the habit was done.
+export function lastLoggedDay(habit) {
+  const days = Object.keys(habit.days).filter((day) => habit.days[day] > 0).sort();
+  return days.length === 0 ? null : days[days.length - 1];
+}
+
 // For a built-in habit: the logged days that pass its test. Today is left out, like in the streak,
 // because the day is not over.
 export function loggedDaysTotal(byDay, from, passes) {

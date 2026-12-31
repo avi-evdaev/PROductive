@@ -44,6 +44,23 @@
 .today-label { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 .today-label i { width: 10px; height: 10px; border-radius: 3px; }
 
+/* habits today */
+.tile-head { display: flex; align-items: center; gap: 12px; }
+.habit-bar { height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.habit-bar i { display: block; width: 0; height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.3s; }
+.habit-counts { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.habit-counts > div + div { border-left: 1px solid var(--line); }
+.habit-counts b { display: block; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.habit-counts small { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.habit-counts > div:first-child b { color: var(--accent-line); }
+.habit-counts .bad b { color: var(--danger); }
+#habits-left { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.habit-best { display: flex; align-items: center; gap: 7px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.9rem; }
+.habit-best .i { flex: none; color: var(--fit); }
+.habit-best b, .habit-best > span:not(.habit-best-name) { flex: none; }
+.habit-best-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: right; color: var(--muted); }
+.read-value { margin-left: auto; white-space: nowrap; }
+
 /* a Hebrew habit or book name stays under its number instead of jumping to the right edge */
 .tile-meta[dir] { text-align: left; }
 

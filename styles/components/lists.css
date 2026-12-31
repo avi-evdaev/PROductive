@@ -43,9 +43,15 @@ li.auto { flex-wrap: wrap; row-gap: 0; }
   color: rgba(255, 255, 255, 0.72);
 }
 
+.title { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 0 4px; }
+/* a Hebrew name starts where the date under it starts */
+.title .name { flex: none; padding: 0; text-align: left; }
+.last-day { font-size: 0.72rem; font-weight: 400; color: rgba(255, 255, 255, 0.72); }
+/* not logged today: a red edge, readable on every shade of the row's blue */
+#habit-list li.missed { box-shadow: inset 4px 0 0 var(--danger); }
+.missed .last-day { color: #ff9a8f; font-weight: 600; }
+
 .name {
-  flex: 1;
-  padding: 0 4px;
   font-weight: 500;
   overflow-wrap: anywhere;
 }

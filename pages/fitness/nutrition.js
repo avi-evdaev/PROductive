@@ -6,6 +6,7 @@ import {
 import { drawLineChart } from "../../shared/chart.js";
 import { GOAL_DEFAULTS, readGoals } from "../../shared/goals.js";
 import { DATE_KEY_PATTERN, dateKey, isValidDay, dateLabel, labelFromKey } from "../../shared/dates.js";
+import { compareFoods, foodFromData } from "../../shared/foods.js";
 import { createStartDate } from "../../shared/start-date.js";
 
 // Where this page kept its data before it moved to the database
@@ -39,6 +40,15 @@ const logProteinEl = document.getElementById("log-protein");
 const logNoteEl = document.getElementById("log-note");
 const logErrorEl = document.getElementById("log-error");
 const logCancelEl = document.getElementById("log-cancel");
+const pickDialogEl = document.getElementById("pick-dialog");
+const pickFormEl = document.getElementById("pick-form");
+const pickNoteEl = document.getElementById("pick-note");
+const pickWrapEl = document.getElementById("pick-wrap");
+const pickRowsEl = document.getElementById("pick-rows");
+const pickEmptyEl = document.getElementById("pick-empty");
+const pickErrorEl = document.getElementById("pick-error");
+const pickAddEl = document.getElementById("pick-add");
+const pickCancelEl = document.getElementById("pick-cancel");
 const historyDialogEl = document.getElementById("history-dialog");
 const historyTitleEl = document.getElementById("history-title");
 const historyTotalEl = document.getElementById("history-total");
@@ -132,6 +142,8 @@ const saves = createSaveTracker(statusEl, showError);
 
 let log = {};              // what the database last told us (plus our own sent edits)
 const drafts = new Map();  // typed but not yet sent, keyed "date|field"
+let foods = [];            // the Macros Menu, sorted by name
+let pickedId = null;       // the food selected in the "Log food from table" box
 let shownKeys = [];
 let renderedToday = null;
 
@@ -482,7 +494,15 @@ function makeLogRow() {
   button.className = "block primary";
   button.textContent = "Log food";
   button.addEventListener("click", openLogDialog);
-  cell.append(button);
+  const fromTable = document.createElement("button");
+  fromTable.type = "button";
+  fromTable.className = "block from-table";
+  fromTable.textContent = "Log food from table";
+  fromTable.addEventListener("click", openPickDialog);
+  const buttons = document.createElement("div");
+  buttons.className = "log-buttons";
+  buttons.append(button, fromTable);
+  cell.append(buttons);
   row.append(cell);
   return row;
 }
@@ -544,6 +564,17 @@ function addToDay(key, added, note) {
   renderStats();
 }
 
+// The message to show if adding these amounts would take the day above the maximum, or null.
+function overMaximum(key, added) {
+  for (const [field, value] of Object.entries(added)) {
+    const current = amountOf(key, field) || 0;
+    if (current + value > MAX_AMOUNT[field]) {
+      return "That would take today's " + field + " above " + MAX_AMOUNT[field] + ".";
+    }
+  }
+  return null;
+}
+
 logFormEl.addEventListener("submit", (event) => {
   event.preventDefault();
   const added = {};
@@ -565,12 +596,10 @@ logFormEl.addEventListener("submit", (event) => {
   }
 
   const key = todayKey();
-  for (const [field, value] of Object.entries(added)) {
-    const current = amountOf(key, field) || 0;
-    if (current + value > MAX_AMOUNT[field]) {
-      showLogError("That would take today's " + field + " above " + MAX_AMOUNT[field] + ".");
-      return;
-    }
+  const problem = overMaximum(key, added);
+  if (problem !== null) {
+    showLogError(problem);
+    return;
   }
   addToDay(key, added, logNoteEl.value.trim());
   logDialogEl.close();
@@ -581,6 +610,116 @@ logCancelEl.addEventListener("click", () => logDialogEl.close());
 logDialogEl.addEventListener("click", (event) => {
   if (event.target === logDialogEl) {
     logDialogEl.close();
+  }
+});
+
+/* ---------- log food from table: pick one food of the Macros Menu ---------- */
+
+function listenFoods() {
+  return onSnapshot(collection(db, "users", userId, "foods"), (snapshot) => {
+    foods = snapshot.docs.map((snap) => foodFromData(snap.id, snap.data()))
+      .filter((food) => food !== null).sort(compareFoods);
+    if (pickDialogEl.open) {
+      renderPick();  // changed on another device while the box is open
+    }
+  }, showError);
+}
+
+function renderPick() {
+  if (!foods.some((food) => food.id === pickedId)) {
+    pickedId = null;
+  }
+  pickRowsEl.replaceChildren();
+  for (const food of foods) {
+    const row = document.createElement("tr");
+    row.dataset.id = food.id;
+    row.tabIndex = 0;
+    for (const value of [food.name, food.per, food.calories, food.protein]) {
+      const cell = document.createElement("td");
+      cell.dir = "auto";
+      cell.textContent = value === null || value === "" ? "—" : value;
+      row.append(cell);
+    }
+    pickRowsEl.append(row);
+  }
+  pickNoteEl.hidden = foods.length === 0;
+  pickWrapEl.hidden = foods.length === 0;
+  pickEmptyEl.hidden = foods.length > 0;
+  showPicked();
+}
+
+function showPicked() {
+  for (const row of pickRowsEl.children) {
+    row.setAttribute("aria-selected", String(row.dataset.id === pickedId));
+  }
+  pickAddEl.disabled = pickedId === null;
+}
+
+function pickRow(row) {
+  if (row !== null) {
+    pickedId = row.dataset.id;
+    pickErrorEl.hidden = true;
+    showPicked();
+  }
+}
+
+function openPickDialog() {
+  // the page may have been open since yesterday: make sure "today" really is today first
+  if (todayKey() !== renderedToday) {
+    renderTable();
+  }
+  pickedId = null;
+  pickErrorEl.hidden = true;
+  renderPick();
+  pickDialogEl.showModal();
+  pickWrapEl.scrollTop = 0;
+}
+
+function showPickError(message) {
+  pickErrorEl.textContent = message;
+  pickErrorEl.hidden = false;
+}
+
+pickRowsEl.addEventListener("click", (event) => pickRow(event.target.closest("tr")));
+pickRowsEl.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();  // a space would also scroll the table
+    pickRow(event.target.closest("tr"));
+  }
+});
+
+pickFormEl.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const food = foods.find((item) => item.id === pickedId);
+  if (food === undefined) {
+    return;
+  }
+  const added = {};
+  for (const field of FIELDS) {
+    if (food[field] !== null) {
+      // the Menu allows 12.5 g of protein, but a day holds whole numbers only
+      added[field] = Math.round(food[field]);
+    }
+  }
+  if (Object.keys(added).length === 0) {
+    showPickError("This food has no calories or protein yet. Fill them in on the Menu page.");
+    return;
+  }
+  const key = todayKey();
+  const problem = overMaximum(key, added);
+  if (problem !== null) {
+    showPickError(problem);
+    return;
+  }
+  // the name goes in the day's history, like a typed "What I ate"
+  addToDay(key, added, food.per === "" ? food.name : food.name + " (" + food.per + ")");
+  pickDialogEl.close();
+});
+
+pickCancelEl.addEventListener("click", () => pickDialogEl.close());
+pickDialogEl.addEventListener("click", (event) => {
+  if (event.target === pickDialogEl) {
+    pickDialogEl.close();
   }
 });
 
@@ -786,6 +925,7 @@ initGate({
     offerImport();
     let unsubscribe = null;
     let unsubscribeGoals = null;
+    const unsubscribeFoods = listenFoods();
     let signedOut = false;
     // the table needs this account's first day, so that is read before anything is drawn
     loadStart().then((loaded) => {
@@ -805,6 +945,7 @@ initGate({
       if (unsubscribeGoals !== null) {
         unsubscribeGoals();
       }
+      unsubscribeFoods();
       viewFrom.reset();
       goals = { ...GOAL_DEFAULTS };
       userId = null;
@@ -814,12 +955,17 @@ initGate({
       }
       drafts.clear();
       log = {};
+      foods = [];
+      pickRowsEl.replaceChildren();
       shownKeys = [];
       renderedToday = null;
       rowsEl.replaceChildren();
       chartEl.replaceChildren();
       if (logDialogEl.open) {
         logDialogEl.close();
+      }
+      if (pickDialogEl.open) {
+        pickDialogEl.close();
       }
       if (historyDialogEl.open) {
         historyDialogEl.close();

@@ -56,3 +56,10 @@ export function streakDays(auto, byDay, limit) {
   }
   return streak;
 }
+
+// The last day any food was logged, or null. It is the last logged day of every built-in habit: one
+// meal is enough to count as tracked, whether or not the day ends up reaching the goal.
+export function lastFoodDay(byDay) {
+  const days = Object.keys(byDay).filter((day) => byDay[day].calories > 0 || byDay[day].protein > 0).sort();
+  return days.length === 0 ? null : days[days.length - 1];
+}

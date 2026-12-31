@@ -4,8 +4,9 @@ import {
   getDocsFromServer, setDoc, writeBatch,
 } from "../../shared/firebase.js";
 import { GOAL_DEFAULTS, readGoals } from "../../shared/goals.js";
-import { AUTO_HABITS, streakDays } from "../../shared/auto-habits.js";
+import { AUTO_HABITS, streakDays, lastFoodDay } from "../../shared/auto-habits.js";
 import { DATE_KEY_PATTERN, dateKey } from "../../shared/dates.js";
+import { readTotals, lastLoggedDay } from "../productivity/habit-totals.js";
 
 // Before accounts existed, data lived in these shared collections. It now lives under
 // users/<id>/<name>, and this page offers a one-time copy of the old data into the account.
@@ -29,6 +30,12 @@ const todayCaloriesEl = document.getElementById("today-calories");
 const todayCaloriesGoalEl = document.getElementById("today-calories-goal");
 const todayProteinEl = document.getElementById("today-protein");
 const todayProteinGoalEl = document.getElementById("today-protein-goal");
+const habitBarEl = document.getElementById("habit-bar");
+const habitsTrackedEl = document.getElementById("habits-tracked");
+const habitsMissingEl = document.getElementById("habits-missing");
+const habitsMissingBoxEl = document.getElementById("habits-missing-box");
+const habitsTotalEl = document.getElementById("habits-total");
+const habitsLeftEl = document.getElementById("habits-left");
 const streakDaysEl = document.getElementById("streak-days");
 const streakUnitEl = document.getElementById("streak-unit");
 const streakNameEl = document.getElementById("streak-name");
@@ -43,7 +50,7 @@ let userId = null;
 let goals = { ...GOAL_DEFAULTS };
 let goalsLoaded = false;
 let nutritionByDay = null;  // date key -> { calories, protein }; null until it has arrived
-let habits = null;          // [{ name, count }]; null until it has arrived
+let habits = null;          // [{ name, count, lastDay }]; null until it has arrived
 let todayKey = null;
 let stopListening = null;
 let stopReading = null;
@@ -54,22 +61,6 @@ function showError(err) {
 }
 
 /* ---------- the title ---------- */
-
-function greeting(hour) {
-  if (hour < 12) {
-    return "Good morning,";
-  }
-  return hour < 18 ? "Good afternoon," : "Good evening,";
-}
-
-function showGreeting(user) {
-  const firstName = (user.displayName || "").trim().split(/\s+/)[0];
-  if (firstName === "") {
-    return;
-  }
-  // text nodes, not innerHTML: a name is user input and must not be parsed as HTML.
-  headingEl.replaceChildren(greeting(new Date().getHours()), document.createElement("br"), firstName);
-}
 
 function showDate() {
   todayLabelEl.textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -101,25 +92,39 @@ function renderToday() {
   setRing(ringProteinEl, protein / goals.proteinTarget, RING_PROTEIN);
 }
 
-/* ---------- the best habit streak ---------- */
+/* ---------- habits today ---------- */
 
-// The longest current streak on the Habits page: the person's own habits and the built-in ones,
-// which are worked out from the Macros Tracker and not stored anywhere.
-function renderStreak() {
+// Every row of the Habits page: the person's own habits and the built-in ones, which are worked out
+// from the Macros Tracker and not stored anywhere.
+function allHabits() {
+  const foodDay = lastFoodDay(nutritionByDay);
+  const builtIn = AUTO_HABITS.map((auto) => {
+    const goal = goals[auto.setting];
+    return { name: auto.title(goal), streak: streakDays(auto, nutritionByDay, goal), lastDay: foodDay };
+  });
+  return [...builtIn, ...habits.map((habit) => ({ name: habit.name, streak: habit.count, lastDay: habit.lastDay }))];
+}
+
+function renderHabits() {
   if (habits === null || nutritionByDay === null || !goalsLoaded) {
     return;
   }
-  const all = AUTO_HABITS.map((auto) => {
-    const goal = goals[auto.setting];
-    return { name: auto.title(goal), days: streakDays(auto, nutritionByDay, goal) };
-  });
-  for (const habit of habits) {
-    all.push({ name: habit.name, days: habit.count });
-  }
-  const best = all.reduce((longest, item) => (item.days > longest.days ? item : longest));
-  streakDaysEl.textContent = String(best.days);
-  streakUnitEl.textContent = best.days === 1 ? "day" : "days";
-  streakNameEl.textContent = best.days === 0 ? "No streak yet" : best.name;
+  const all = allHabits();
+  const today = dateKey(new Date());
+  const missing = all.filter((habit) => habit.lastDay !== today);
+  const tracked = all.length - missing.length;
+  habitsTrackedEl.textContent = String(tracked);
+  habitsMissingEl.textContent = String(missing.length);
+  habitsMissingBoxEl.classList.toggle("bad", missing.length > 0);
+  habitsTotalEl.textContent = String(all.length);
+  habitBarEl.style.width = (100 * tracked / all.length) + "%";
+  habitsLeftEl.textContent = missing.length === 0
+    ? "Everything is tracked today" : "Left: " + missing.map((habit) => habit.name).join(", ");
+
+  const best = all.reduce((longest, habit) => (habit.streak > longest.streak ? habit : longest));
+  streakDaysEl.textContent = String(best.streak);
+  streakUnitEl.textContent = best.streak === 1 ? "day" : "days";
+  streakNameEl.textContent = best.streak === 0 ? "" : best.name;
 }
 
 // Live, so a change made on another page or another device shows here at once.
@@ -134,18 +139,19 @@ function listenStatus(id) {
         }
       }
       renderToday();
-      renderStreak();
+      renderHabits();
     }, showError),
     onSnapshot(doc(db, "users", id, "meta", "settings"), (snap) => {
       goals = readGoals(snap.exists() ? snap.data() : {});
       goalsLoaded = true;
       renderToday();
-      renderStreak();
+      renderHabits();
     }, showError),
     onSnapshot(collection(db, "users", id, "habits"), (snapshot) => {
       habits = snapshot.docs.map((snap) => snap.data())
-        .filter((data) => typeof data.name === "string" && Number.isInteger(data.count) && data.count >= 0);
-      renderStreak();
+        .filter((data) => typeof data.name === "string" && Number.isInteger(data.count) && data.count >= 0)
+        .map((data) => ({ name: data.name, count: data.count, lastDay: lastLoggedDay(readTotals(data)) }));
+      renderHabits();
     }, showError),
   ];
   return () => stops.forEach((stop) => stop());
@@ -226,14 +232,16 @@ function resetTiles() {
   goalsLoaded = false;
   nutritionByDay = null;
   habits = null;
-  for (const element of [todayCaloriesEl, todayProteinEl, streakDaysEl, readMinutesEl]) {
+  for (const element of [todayCaloriesEl, todayProteinEl, habitsTrackedEl, habitsMissingEl, habitsTotalEl, streakDaysEl, readMinutesEl]) {
     element.textContent = NO_VALUE;
   }
-  for (const element of [todayCaloriesGoalEl, todayProteinGoalEl, streakNameEl, readDetailEl, quoteTextEl, quoteAuthorEl]) {
+  for (const element of [todayCaloriesGoalEl, todayProteinGoalEl, habitsLeftEl, streakNameEl, readDetailEl, quoteTextEl, quoteAuthorEl]) {
     element.textContent = "";
   }
   setRing(ringCaloriesEl, 0, RING_CALORIES);
   setRing(ringProteinEl, 0, RING_PROTEIN);
+  habitBarEl.style.width = "0";
+  habitsMissingBoxEl.classList.remove("bad");
   quoteBoxEl.hidden = true;
 }
 
@@ -323,7 +331,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && userId !== null && dateKey(new Date()) !== todayKey) {
     showDate();
     renderToday();
-    renderStreak();
+    renderHabits();
     stopReading();
     stopReading = listenReading(userId);
   }
@@ -334,7 +342,7 @@ showDate();
 initGate({
   onSignedIn(user) {
     userId = user.uid;
-    showGreeting(user);
+    headingEl.textContent = "Your day so far";
     stopListening = listenStatus(user.uid);
     stopReading = listenReading(user.uid);
     offerMove(user.uid).catch(showError);
