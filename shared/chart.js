@@ -5,7 +5,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 // Drawing area in SVG units; the SVG scales to the screen width, so 360 is about phone size.
 const CHART = { width: 360, height: 300, left: 46, right: 22, top: 14, bottom: 36 };
 
-function svgEl(name, attributes) {
+export function svgEl(name, attributes) {
   const element = document.createElementNS(SVG_NS, name);
   for (const [attribute, value] of Object.entries(attributes || {})) {
     element.setAttribute(attribute, value);

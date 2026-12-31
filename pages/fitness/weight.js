@@ -4,6 +4,7 @@ import {
 } from "../../shared/firebase.js";
 import { drawLineChart } from "../../shared/chart.js";
 import { pad, dateLabel } from "../../shared/dates.js";
+import { CATEGORIES, bmi, bmiFacts, drawGauge, drawBmiMap } from "./bmi.js";
 
 const MIN_KG = 20;
 const MAX_KG = 500;
@@ -29,6 +30,14 @@ const inputEl = document.getElementById("weight-input");
 const dialogErrorEl = document.getElementById("weight-error");
 const cancelEl = document.getElementById("weight-cancel");
 const bmiChartEl = document.getElementById("bmi-chart");
+const gaugeEl = document.getElementById("gauge");
+const gaugeBodyEl = document.getElementById("gauge-body");
+const gaugeHintEl = document.getElementById("gauge-hint");
+const factWeightEl = document.getElementById("fact-weight");
+const factPrimeEl = document.getElementById("fact-prime");
+const factPonderalEl = document.getElementById("fact-ponderal");
+const bmiMapEl = document.getElementById("bmi-map");
+const bmiLegendEl = document.getElementById("bmi-legend");
 const bodyButtonEl = document.getElementById("open-body");
 const bodyDialogEl = document.getElementById("body-dialog");
 const bodyFormEl = document.getElementById("body-form");
@@ -98,11 +107,7 @@ function listenBody() {
 
 // null while the height is not known
 function bmiOf(kg) {
-  if (body.heightCm === null) {
-    return null;
-  }
-  const metres = body.heightCm / 100;
-  return kg / (metres * metres);
+  return body.heightCm === null ? null : bmi(kg, body.heightCm);
 }
 
 /* ---------- display ---------- */
@@ -136,9 +141,9 @@ function makeRow(weight) {
 
   const bmiCell = document.createElement("td");
   bmiCell.className = "cell";
-  const bmi = bmiOf(weight.kg);
+  const rowBmi = bmiOf(weight.kg);
   const value = document.createElement("span");
-  value.textContent = bmi === null ? NO_VALUE : bmi.toFixed(1);
+  value.textContent = rowBmi === null ? NO_VALUE : rowBmi.toFixed(1);
   const remove = document.createElement("button");
   remove.type = "button";
   remove.className = "icon del";
@@ -223,6 +228,31 @@ function renderBmiChart() {
   });
 }
 
+// The gauge, the facts and the mark on the adult chart all describe the latest weight.
+function renderBmiInfo() {
+  const person = body.heightCm === null || weights.length === 0
+    ? null : { kg: weights[weights.length - 1].kg, heightCm: body.heightCm };
+  gaugeBodyEl.hidden = person === null;
+  gaugeHintEl.hidden = person !== null;
+  drawBmiMap(bmiMapEl, person);
+  if (person === null) {
+    return;
+  }
+  drawGauge(gaugeEl, bmi(person.kg, person.heightCm));
+  const facts = bmiFacts(person.kg, person.heightCm);
+  factWeightEl.textContent = facts.healthyMinKg.toFixed(1) + " – " + facts.healthyMaxKg.toFixed(1) + " kg";
+  factPrimeEl.textContent = facts.prime.toFixed(2);
+  factPonderalEl.textContent = facts.ponderal.toFixed(1) + " kg/m³";
+}
+
+for (const category of CATEGORIES) {
+  const item = document.createElement("span");
+  const swatch = document.createElement("i");
+  swatch.className = "swatch " + category.key;
+  item.append(swatch, category.name);
+  bmiLegendEl.append(item);
+}
+
 function renderBodyButton() {
   const parts = [];
   if (body.heightCm !== null) {
@@ -238,6 +268,7 @@ function render() {
   renderTable();
   renderStats();
   renderChart();
+  renderBmiInfo();
   renderBmiChart();
   renderBodyButton();
 }

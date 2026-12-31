@@ -16,6 +16,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js">
   <link rel="modulepreload" href="weight.js">
+  <link rel="modulepreload" href="bmi.js">
   <link rel="modulepreload" href="../../shared/chart.js">
   <link rel="modulepreload" href="../../shared/dates.js">
   <link rel="manifest" href="../../manifest.json">
@@ -80,11 +81,33 @@
         <p class="chart-note">Shows your last 60 logs, one point per log. Change is the latest weight minus the first one.</p>
       </section>
 
+      <section class="chart-box" aria-labelledby="gauge-title">
+        <h2 id="gauge-title" class="chart-title">Your BMI</h2>
+        <p id="gauge-hint" class="chart-note">Add your height and log a weight to see your BMI.</p>
+        <div id="gauge-body" hidden>
+          <svg id="gauge" class="chart bmi" viewBox="0 0 360 200" role="img" aria-label="Your BMI on a scale from underweight to obese. The list below has the same numbers."></svg>
+          <dl class="facts">
+            <div><dt>Healthy BMI</dt><dd>18.5 &ndash; 25</dd></div>
+            <div><dt>Healthy weight for your height</dt><dd id="fact-weight"></dd></div>
+            <div><dt>BMI Prime<small>Your BMI divided by 25. Above 1 is overweight.</small></dt><dd id="fact-prime"></dd></div>
+            <div><dt>Ponderal Index<small>Like BMI, but with height cubed, so it suits very tall or short people better.</small></dt><dd id="fact-ponderal"></dd></div>
+          </dl>
+        </div>
+      </section>
+
       <section class="chart-box" aria-labelledby="bmi-title">
         <h2 id="bmi-title" class="chart-title">BMI over time</h2>
         <svg id="bmi-chart" class="chart" viewBox="0 0 360 300" role="img"
              aria-label="Line chart of BMI, oldest on the left. The table above has the same numbers."></svg>
         <p class="chart-note">BMI is your weight in kg divided by your height in metres, squared.</p>
+      </section>
+
+      <section class="chart-box" aria-labelledby="map-title">
+        <h2 id="map-title" class="chart-title">BMI chart for adults</h2>
+        <svg id="bmi-map" class="chart bmi" viewBox="0 0 360 292" role="img"
+             aria-label="BMI categories by height and weight"></svg>
+        <div id="bmi-legend" class="legend"></div>
+        <p class="chart-note">Categories by the World Health Organization, for adults. Each line is one BMI value. BMI does not tell muscle from fat, so it is a rough guide, not a diagnosis.</p>
       </section>
 
       <dialog id="weight-dialog" class="dialog" aria-labelledby="weight-title">

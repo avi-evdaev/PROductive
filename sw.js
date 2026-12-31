@@ -22,6 +22,7 @@ const APP_FILES = [
   "assets/apple-touch-icon.png",
   "assets/favicon.png",
   "assets/logo.png",
+  "pages/fitness/bmi.js",
   "pages/fitness/macros.html",
   "pages/fitness/macros.js",
   "pages/fitness/nutrition.html",
