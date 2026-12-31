@@ -44,6 +44,7 @@ const APP_FILES = [
   "shared/firebase.js",
   "shared/goals.js",
   "shared/nav.js",
+  "shared/start-date.js",
   "styles/main.css",
   "styles/base.css",
   "styles/components/buttons.css",

@@ -19,6 +19,7 @@
   <link rel="modulepreload" href="habit-totals.js">
   <link rel="modulepreload" href="../../shared/goals.js">
   <link rel="modulepreload" href="../../shared/dates.js">
+  <link rel="modulepreload" href="../../shared/start-date.js">
   <link rel="manifest" href="../../manifest.json">
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -56,21 +57,7 @@
         <button type="submit" class="icon add" aria-label="Add habit">+</button>
       </form>
 
-      <button id="count-from" type="button" class="block">Pick a date to start counting from</button>
-
-      <dialog id="from-dialog" class="dialog" aria-labelledby="from-title">
-        <form id="from-form" class="dialog-form" novalidate>
-          <h2 id="from-title" class="dialog-title">Start counting from</h2>
-          <p class="dialog-note">Every total counts only from this day on. Streaks do not change. Leave it empty to count everything.</p>
-          <label for="from-input" class="form-label">Date</label>
-          <input id="from-input" type="date">
-          <p id="from-error" class="error" role="alert" hidden></p>
-          <div class="dialog-actions">
-            <button type="button" id="from-cancel" class="block">Cancel</button>
-            <button type="submit" class="block primary">Save</button>
-          </div>
-        </form>
-      </dialog>
+      <button id="count-from" type="button" class="block start-date">Pick a date to start counting from</button>
 
       <dialog id="target-dialog" class="dialog" aria-labelledby="target-title">
         <form id="target-form" class="dialog-form">

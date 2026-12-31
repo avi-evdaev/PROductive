@@ -1,4 +1,4 @@
-import { DATE_KEY_PATTERN, dateKey } from "../../shared/dates.js";
+import { dateKey, isValidDay } from "../../shared/dates.js";
 
 // The total of a habit: how many times it was done, counted from a start date. Unlike the streak
 // it survives a reset. A habit document keeps two things for it:
@@ -11,10 +11,6 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 function isCount(value) {
   return Number.isInteger(value) && value >= 0;
-}
-
-export function isValidDay(value) {
-  return typeof value === "string" && DATE_KEY_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
 }
 
 // Reads the two fields from a stored habit. earlier is null if it was not saved yet.

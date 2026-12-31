@@ -4,8 +4,9 @@ import {
   writeBatch, getDocsFromServer,
 } from "../../shared/firebase.js";
 import { GOAL_DEFAULTS, GOAL_MAX } from "../../shared/goals.js";
-import { DATE_KEY_PATTERN, dateKey } from "../../shared/dates.js";
-import { isValidDay, readTotals, earlierFromStreak, habitTotal, loggedDaysTotal } from "./habit-totals.js";
+import { DATE_KEY_PATTERN, dateKey, isValidDay } from "../../shared/dates.js";
+import { createStartDate } from "../../shared/start-date.js";
+import { readTotals, earlierFromStreak, habitTotal, loggedDaysTotal } from "./habit-totals.js";
 
 // Where this page kept its data before it moved to the database
 const LEGACY_KEY = "habitsStreak.habits";
@@ -68,12 +69,6 @@ const targetLabelEl = document.getElementById("target-label");
 const targetInputEl = document.getElementById("target-input");
 const targetErrorEl = document.getElementById("target-error");
 const targetCancelEl = document.getElementById("target-cancel");
-const fromButtonEl = document.getElementById("count-from");
-const fromDialogEl = document.getElementById("from-dialog");
-const fromFormEl = document.getElementById("from-form");
-const fromInputEl = document.getElementById("from-input");
-const fromErrorEl = document.getElementById("from-error");
-const fromCancelEl = document.getElementById("from-cancel");
 
 // Every document lives under the signed-in user's own path (users/<id>/...), and the security
 // rules only let that user read it. userId is set when sign-in completes.
@@ -89,8 +84,6 @@ let settings = defaultSettings();
 // The order the person chose, as a list of ids: the id of a habit, or "auto:<field>" for a built-in one.
 // Kept in the account's settings so it follows them across devices.
 let habitOrder = [];
-// The day the totals start from (a date key), for all habits. null counts everything.
-let countFrom = null;
 let earlierChecked = false;  // saveEarlier() ran for this account
 // Edit mode: each row shows move buttons (and delete, or the target button for a built-in habit)
 // instead of the everyday + and reset buttons, so editing can't change a count by accident.
@@ -212,7 +205,7 @@ function listenSettings() {
       }
     }
     habitOrder = isValidOrder(data.habitOrder) ? data.habitOrder : [];
-    countFrom = isValidDay(data.countFrom) ? data.countFrom : null;
+    startDate.sync(isValidDay(data.countFrom) ? data.countFrom : null);
     render();
   }, showError);
 }
@@ -259,42 +252,16 @@ targetDialogEl.addEventListener("click", (event) => {
   }
 });
 
-/* ---------- the day the totals start from ---------- */
-
-// "1 January 2026". Built from local parts: new Date("2026-01-01") would be midnight UTC, which is
-// still the day before west of Greenwich.
-function fullDate(key) {
-  const [year, month, day] = key.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-}
-
-fromButtonEl.addEventListener("click", () => {
-  fromInputEl.max = dateKey(new Date());
-  fromInputEl.value = countFrom === null ? "" : countFrom;
-  fromErrorEl.hidden = true;
-  fromDialogEl.showModal();
-});
-
-fromFormEl.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const value = fromInputEl.value;
-  // a half-filled date is reported as an empty value with badInput set
-  if (fromInputEl.validity.badInput || (value !== "" && (!isValidDay(value) || value > dateKey(new Date())))) {
-    fromErrorEl.textContent = "Choose a full date, up to today.";
-    fromErrorEl.hidden = false;
-    return;
-  }
-  countFrom = value === "" ? null : value;  // shown at once; the saved copy follows
-  saves.track(setDoc(settingsRef(), { countFrom: countFrom }, { merge: true }));
-  render();
-  fromDialogEl.close();
-});
-
-fromCancelEl.addEventListener("click", () => fromDialogEl.close());
-fromDialogEl.addEventListener("click", (event) => {
-  if (event.target === fromDialogEl) {
-    fromDialogEl.close();
-  }
+// The day the totals start from, for all habits. Streaks do not use it.
+const startDate = createStartDate({
+  buttonEl: document.getElementById("count-from"),
+  label: "Total counted from",
+  title: "Start counting from",
+  note: "Every total counts only from this day on. Streaks do not change. Leave it empty to count everything.",
+  onChoose(day) {
+    saves.track(setDoc(settingsRef(), { countFrom: day }, { merge: true }));
+    render();
+  },
 });
 
 // A day streak: starting from yesterday and going back one day at a time, how many days in a row
@@ -484,7 +451,7 @@ function makeAutoRow(item, index, total) {
 
   const days = streakDays(auto);
   row.style.backgroundColor = heatColor(days);
-  const totalDays = loggedDaysTotal(nutritionByDay, countFrom,
+  const totalDays = loggedDaysTotal(nutritionByDay, startDate.day,
     (entry) => entry[auto.field] !== null && auto.passes(entry[auto.field], value));
 
   const slots = editing
@@ -520,7 +487,7 @@ function makeHabitRow(item, index, total) {
       makeButton("inc", "Increment " + habit.name, "+", () => incrementHabit(habit)),
       makeButton("reset", "Reset the streak of " + habit.name, "\u21ba", () => resetHabit(habit)),
     ];
-  row.append(name, ...makeNumbers(habit.count, habitTotal(habit, countFrom)), ...slots);
+  row.append(name, ...makeNumbers(habit.count, habitTotal(habit, startDate.day)), ...slots);
   return row;
 }
 
@@ -594,8 +561,6 @@ function render() {
   }
   editToggleEl.hidden = items.length === 0;
   editToggleEl.textContent = editing ? "Done" : "Edit";
-  fromButtonEl.textContent = countFrom === null
-    ? "Pick a date to start counting from" : "Total counted from " + fullDate(countFrom);
 
   items.forEach((item, index) => {
     listEl.append(item.auto ? makeAutoRow(item, index, items.length) : makeHabitRow(item, index, items.length));
@@ -642,12 +607,9 @@ initGate({
       if (targetDialogEl.open) {
         targetDialogEl.close();
       }
-      if (fromDialogEl.open) {
-        fromDialogEl.close();
-      }
+      startDate.reset();
       activeAuto = null;
       habitOrder = [];
-      countFrom = null;
       earlierChecked = false;
       editing = false;
       settings = defaultSettings();

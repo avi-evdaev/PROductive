@@ -8,7 +8,8 @@
 
 ul, .table-wrap, .stat, .chart-box, .featured, .empty, .error, .move-note { border-radius: var(--r-card); }
 /* hidden overflow clips the rows (and a habit's tint) to the rounded corners */
-ul, .table-wrap { overflow: hidden; }
+/* .table-wrap is not listed: it scrolls (components/table.css), which clips its corners as well */
+ul { overflow: hidden; }
 dialog.dialog { border-radius: 24px; overflow: hidden; }
 input, textarea { border-radius: var(--r-field); }
 td input { border-radius: 0; }

@@ -5,7 +5,8 @@ import {
 } from "../../shared/firebase.js";
 import { drawLineChart } from "../../shared/chart.js";
 import { GOAL_DEFAULTS, readGoals } from "../../shared/goals.js";
-import { DATE_KEY_PATTERN, dateKey, dateLabel, labelFromKey } from "../../shared/dates.js";
+import { DATE_KEY_PATTERN, dateKey, isValidDay, dateLabel, labelFromKey } from "../../shared/dates.js";
+import { createStartDate } from "../../shared/start-date.js";
 
 // Where this page kept its data before it moved to the database
 const LEGACY_KEY = "nutrition.log";
@@ -64,10 +65,28 @@ let start = DEFAULT_START;
 let goals = { ...GOAL_DEFAULTS };
 const settingsRef = () => doc(db, "users", userId, "meta", "settings");
 
+// The first day to show: the table, the averages and the graph all follow it. It only changes the
+// view, nothing is deleted. Kept in the account's settings, separate from the date on the Habits page.
+const viewFrom = createStartDate({
+  buttonEl: document.getElementById("view-from"),
+  label: "Viewing from",
+  title: "Start viewing from",
+  note: "The table, the averages and the graph show only this day and later. Nothing is deleted. Leave it empty to see everything.",
+  onChoose(day) {
+    saves.track(setDoc(settingsRef(), { trackerFrom: day }, { merge: true }));
+    renderTable();
+  },
+});
+
 function listenGoals() {
   return onSnapshot(settingsRef(), (snap) => {
-    goals = readGoals(snap.exists() ? snap.data() : {});
-    renderChart();
+    const data = snap.exists() ? snap.data() : {};
+    goals = readGoals(data);
+    if (viewFrom.sync(isValidDay(data.trackerFrom) ? data.trackerFrom : null)) {
+      renderTable();  // draws the graph too
+    } else {
+      renderChart();
+    }
   }, showError);
 }
 const startRef = () => doc(db, "users", userId, "meta", "nutrition");
@@ -247,12 +266,17 @@ function todayKey() {
   return dateKey(new Date());
 }
 
-// One date per day from the start day through today. Building each next day through the Date
+// One date per day from the start day (or the chosen first day to show) through today. Building each next day through the Date
 // constructor handles month ends, year ends and daylight-saving changes.
 function buildDays() {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = [new Date(start.year, start.month - 1, start.day)];
+  let first = new Date(start.year, start.month - 1, start.day);
+  if (viewFrom.day !== null && viewFrom.day > dateKey(first)) {
+    const [year, month, day] = viewFrom.day.split("-").map(Number);
+    first = new Date(year, month - 1, day);
+  }
+  const days = [first];
   for (;;) {
     const last = days[days.length - 1];
     const next = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1);
@@ -750,6 +774,7 @@ initGate({
       if (unsubscribeGoals !== null) {
         unsubscribeGoals();
       }
+      viewFrom.reset();
       goals = { ...GOAL_DEFAULTS };
       userId = null;
       // drop the data from memory and screen when signing out

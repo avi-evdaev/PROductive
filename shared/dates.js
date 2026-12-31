@@ -14,6 +14,11 @@ export function dateKey(date) {
   return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
 }
 
+// For day values that come from the database.
+export function isValidDay(value) {
+  return typeof value === "string" && DATE_KEY_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
+}
+
 // "4 Nov"
 export function dateLabel(date) {
   return date.getDate() + " " + MONTH_NAMES[date.getMonth()];

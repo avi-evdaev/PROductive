@@ -139,5 +139,5 @@ input::placeholder { color: var(--faint); }
   font-weight: 500;
 }
 
-/* the button under the habit list that sets the day the totals start from */
-#count-from { width: 100%; height: var(--cell); margin-top: 12px; font-size: 1rem; }
+/* the button that chooses a start date (shared/start-date.js) */
+button.start-date { width: 100%; height: var(--cell); margin-top: 12px; font-size: 1rem; }
