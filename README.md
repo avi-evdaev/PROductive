@@ -1,6 +1,6 @@
 # PROductive
 
-**Open the app:** https://avi-evdaev.github.io/HabitsStreakWeb/
+**Open the app:** https://avi-evdaev.github.io/PROductive/
 
 **Be better. In any field.**
 
