@@ -353,20 +353,25 @@ function renderTable() {
   wrapEl.scrollTop = wrapEl.scrollHeight;
 }
 
-// Averages count only cells that have a value, so a skipped day does not drag them down.
+// Averages count only cells that have a value, so a skipped day does not drag them down. Today is
+// left out for the same reason: until the day is over its numbers are only part of a day.
 function renderStats() {
   const sums = { calories: 0, protein: 0 };
   const counts = { calories: 0, protein: 0 };
+  const today = todayKey();
   let daysLogged = 0;
 
   for (const key of shownKeys) {
     let loggedSomething = false;
     for (const field of FIELDS) {
       const amount = amountOf(key, field);
-      if (amount !== null) {
+      if (amount === null) {
+        continue;
+      }
+      loggedSomething = true;
+      if (key !== today) {
         sums[field] += amount;
         counts[field] += 1;
-        loggedSomething = true;
       }
     }
     if (loggedSomething) {
