@@ -4,14 +4,13 @@ import {
   getDocsFromServer, setDoc, writeBatch,
 } from "../../shared/firebase.js";
 import { GOAL_DEFAULTS, readGoals } from "../../shared/goals.js";
-import { dateKey } from "../../shared/dates.js";
+import { AUTO_HABITS, streakDays } from "../../shared/auto-habits.js";
+import { DATE_KEY_PATTERN, dateKey } from "../../shared/dates.js";
 
 // Before accounts existed, data lived in these shared collections. It now lives under
 // users/<id>/<name>, and this page offers a one-time copy of the old data into the account.
 const LEGACY_COLLECTIONS = ["habits", "nutrition", "quotes"];
 const BATCH_SIZE = 400;
-const POMODORO_CONFIG_KEY = "pomodoro.config";
-const DEFAULT_POMODORO = { sessions: 4, focusMin: 25 };
 // circumference of the two rings drawn in index.html (radius 54 and 37)
 const RING_CALORIES = 2 * Math.PI * 54;
 const RING_PROTEIN = 2 * Math.PI * 37;
@@ -30,14 +29,11 @@ const todayCaloriesEl = document.getElementById("today-calories");
 const todayCaloriesGoalEl = document.getElementById("today-calories-goal");
 const todayProteinEl = document.getElementById("today-protein");
 const todayProteinGoalEl = document.getElementById("today-protein-goal");
-const foodsCountEl = document.getElementById("foods-count");
-const habitCountEl = document.getElementById("habit-count");
-const habitBestEl = document.getElementById("habit-best");
-const pomoFocusEl = document.getElementById("pomo-focus");
-const pomoSessionsEl = document.getElementById("pomo-sessions");
-const readPagesEl = document.getElementById("read-pages");
-const readBookEl = document.getElementById("read-book");
-const quotesCountEl = document.getElementById("quotes-count");
+const streakDaysEl = document.getElementById("streak-days");
+const streakUnitEl = document.getElementById("streak-unit");
+const streakNameEl = document.getElementById("streak-name");
+const readMinutesEl = document.getElementById("read-minutes");
+const readDetailEl = document.getElementById("read-detail");
 
 // the title before anyone signs in; put back on sign-out
 const DEFAULT_HEADING = headingEl.innerHTML;
@@ -45,9 +41,12 @@ const NO_VALUE = "—";
 
 let userId = null;
 let goals = { ...GOAL_DEFAULTS };
-let today = { calories: 0, protein: 0 };
+let goalsLoaded = false;
+let nutritionByDay = null;  // date key -> { calories, protein }; null until it has arrived
+let habits = null;          // [{ name, count }]; null until it has arrived
 let todayKey = null;
-let stopToday = null;
+let stopListening = null;
+let stopReading = null;
 
 function showError(err) {
   errorEl.textContent = typeof err === "string" ? err : describeFirestoreError(err);
@@ -84,37 +83,103 @@ function setRing(ringEl, fraction, circumference) {
 }
 
 function loggedAmount(value) {
-  return Number.isInteger(value) && value >= 0 ? value : 0;
+  return Number.isInteger(value) && value >= 0 ? value : null;
 }
 
 function renderToday() {
-  todayCaloriesEl.textContent = today.calories.toLocaleString("en-US");
+  if (nutritionByDay === null) {
+    return;
+  }
+  const entry = nutritionByDay[dateKey(new Date())];
+  const calories = (entry && entry.calories) || 0;
+  const protein = (entry && entry.protein) || 0;
+  todayCaloriesEl.textContent = calories.toLocaleString("en-US");
   todayCaloriesGoalEl.textContent = " / " + goals.calorieLimit.toLocaleString("en-US");
-  todayProteinEl.textContent = String(today.protein);
+  todayProteinEl.textContent = String(protein);
   todayProteinGoalEl.textContent = " / " + goals.proteinTarget + " g";
-  setRing(ringCaloriesEl, today.calories / goals.calorieLimit, RING_CALORIES);
-  setRing(ringProteinEl, today.protein / goals.proteinTarget, RING_PROTEIN);
+  setRing(ringCaloriesEl, calories / goals.calorieLimit, RING_CALORIES);
+  setRing(ringProteinEl, protein / goals.proteinTarget, RING_PROTEIN);
 }
 
-// Live, so a meal logged on the Macros Tracker page (or another device) shows here at once.
-function listenToday(id) {
+/* ---------- the best habit streak ---------- */
+
+// The longest current streak on the Habits page: the person's own habits and the built-in ones,
+// which are worked out from the Macros Tracker and not stored anywhere.
+function renderStreak() {
+  if (habits === null || nutritionByDay === null || !goalsLoaded) {
+    return;
+  }
+  const all = AUTO_HABITS.map((auto) => {
+    const goal = goals[auto.setting];
+    return { name: auto.title(goal), days: streakDays(auto, nutritionByDay, goal) };
+  });
+  for (const habit of habits) {
+    all.push({ name: habit.name, days: habit.count });
+  }
+  const best = all.reduce((longest, item) => (item.days > longest.days ? item : longest));
+  streakDaysEl.textContent = String(best.days);
+  streakUnitEl.textContent = best.days === 1 ? "day" : "days";
+  streakNameEl.textContent = best.days === 0 ? "No streak yet" : best.name;
+}
+
+// Live, so a change made on another page or another device shows here at once.
+function listenStatus(id) {
+  const stops = [
+    onSnapshot(collection(db, "users", id, "nutrition"), (snapshot) => {
+      nutritionByDay = {};
+      for (const snap of snapshot.docs) {
+        if (DATE_KEY_PATTERN.test(snap.id)) {
+          const data = snap.data();
+          nutritionByDay[snap.id] = { calories: loggedAmount(data.calories), protein: loggedAmount(data.protein) };
+        }
+      }
+      renderToday();
+      renderStreak();
+    }, showError),
+    onSnapshot(doc(db, "users", id, "meta", "settings"), (snap) => {
+      goals = readGoals(snap.exists() ? snap.data() : {});
+      goalsLoaded = true;
+      renderToday();
+      renderStreak();
+    }, showError),
+    onSnapshot(collection(db, "users", id, "habits"), (snapshot) => {
+      habits = snapshot.docs.map((snap) => snap.data())
+        .filter((data) => typeof data.name === "string" && Number.isInteger(data.count) && data.count >= 0);
+      renderStreak();
+    }, showError),
+  ];
+  return () => stops.forEach((stop) => stop());
+}
+
+/* ---------- today's reading ---------- */
+
+function plural(count, one, many) {
+  return count + " " + (count === 1 ? one : many);
+}
+
+function listenReading(id) {
   todayKey = dateKey(new Date());
-  const stopDay = onSnapshot(doc(db, "users", id, "nutrition", todayKey), (snap) => {
-    const data = snap.exists() ? snap.data() : {};
-    today = { calories: loggedAmount(data.calories), protein: loggedAmount(data.protein) };
-    renderToday();
+  const todaysSessions = query(collection(db, "users", id, "reading"), where("day", "==", todayKey));
+  return onSnapshot(todaysSessions, (snapshot) => {
+    let pages = 0;
+    let seconds = 0;
+    let latest = null;
+    for (const snap of snapshot.docs) {
+      const data = snap.data();
+      pages += loggedAmount(data.pages) || 0;
+      seconds += loggedAmount(data.seconds) || 0;
+      if (typeof data.book === "string" && data.book !== "" && (latest === null || data.endedAt > latest.endedAt)) {
+        latest = data;
+      }
+    }
+    readMinutesEl.textContent = String(Math.round(seconds / 60));
+    readDetailEl.textContent = snapshot.empty
+      ? "No session yet today"
+      : plural(pages, "page", "pages") + (latest === null ? "" : " · " + latest.book);
   }, showError);
-  const stopGoals = onSnapshot(doc(db, "users", id, "meta", "settings"), (snap) => {
-    goals = readGoals(snap.exists() ? snap.data() : {});
-    renderToday();
-  }, showError);
-  return () => {
-    stopDay();
-    stopGoals();
-  };
 }
 
-/* ---------- the other tiles ---------- */
+/* ---------- the quote ---------- */
 
 // The local copy answers instantly. Only when nothing is stored yet (a first visit on this
 // device) is the server asked, and the answer is then kept for next time.
@@ -131,71 +196,13 @@ async function readCollection(id, name) {
   return getDocs(ref);
 }
 
-function plural(count, one, many) {
-  return count + " " + (count === 1 ? one : many);
-}
-
-async function showFoods(id) {
-  const snapshot = await readCollection(id, "foods");
-  if (id === userId) {
-    foodsCountEl.textContent = snapshot.size === 0 ? "No foods saved yet" : plural(snapshot.size, "food", "foods") + " saved";
-  }
-}
-
-async function showHabits(id) {
-  const snapshot = await readCollection(id, "habits");
-  const counts = snapshot.docs.map((snap) => snap.data().count).filter((count) => Number.isInteger(count) && count >= 0);
-  if (id !== userId) {
-    return;
-  }
-  habitCountEl.textContent = String(counts.length);
-  habitBestEl.textContent = counts.length === 0 ? "No habits yet" : "Best streak " + plural(Math.max(...counts), "day", "days");
-}
-
-// The Pomodoro settings are kept on this device, not in the account.
-function showPomodoro() {
-  let config = DEFAULT_POMODORO;
-  try {
-    const raw = localStorage.getItem(POMODORO_CONFIG_KEY);
-    const parsed = raw === null ? null : JSON.parse(raw);
-    if (parsed !== null && Number.isInteger(parsed.focusMin) && Number.isInteger(parsed.sessions)) {
-      config = parsed;
-    }
-  } catch (err) {
-    console.warn("Pomodoro settings could not be read:", err);
-  }
-  pomoFocusEl.textContent = String(config.focusMin);
-  pomoSessionsEl.textContent = plural(config.sessions, "session", "sessions");
-}
-
-async function showReading(id) {
-  const key = dateKey(new Date());
-  const snapshot = await getDocs(query(collection(db, "users", id, "reading"), where("day", "==", key)));
-  if (id !== userId) {
-    return;
-  }
-  let pages = 0;
-  let latest = null;
-  for (const snap of snapshot.docs) {
-    const data = snap.data();
-    if (Number.isInteger(data.pages) && data.pages >= 0) {
-      pages += data.pages;
-    }
-    if (typeof data.book === "string" && data.book !== "" && (latest === null || data.endedAt > latest.endedAt)) {
-      latest = data;
-    }
-  }
-  readPagesEl.textContent = String(pages);
-  readBookEl.textContent = latest !== null ? latest.book : (snapshot.empty ? "No session yet today" : "");
-}
-
 function isValidQuote(data) {
   return data !== null && typeof data === "object" &&
          typeof data.text === "string" && data.text.trim() !== "" &&
          (data.author === undefined || typeof data.author === "string");
 }
 
-// Shows one of the account's quotes at random, picked again on every page load, and how many there are.
+// Shows one of the account's quotes at random, picked again on every page load.
 async function showQuotes(id) {
   const snapshot = await readCollection(id, "quotes");
   const quotes = snapshot.docs.map((snap) => snap.data()).filter(isValidQuote);
@@ -203,7 +210,6 @@ async function showQuotes(id) {
   if (id !== userId) {
     return;
   }
-  quotesCountEl.textContent = String(quotes.length);
   if (quotes.length === 0) {
     return;
   }
@@ -216,20 +222,19 @@ async function showQuotes(id) {
 }
 
 function resetTiles() {
-  today = { calories: 0, protein: 0 };
   goals = { ...GOAL_DEFAULTS };
-  renderToday();
-  todayCaloriesEl.textContent = NO_VALUE;
-  todayProteinEl.textContent = NO_VALUE;
-  foodsCountEl.textContent = "";
-  habitCountEl.textContent = NO_VALUE;
-  habitBestEl.textContent = "";
-  readPagesEl.textContent = NO_VALUE;
-  readBookEl.textContent = "";
-  quotesCountEl.textContent = NO_VALUE;
+  goalsLoaded = false;
+  nutritionByDay = null;
+  habits = null;
+  for (const element of [todayCaloriesEl, todayProteinEl, streakDaysEl, readMinutesEl]) {
+    element.textContent = NO_VALUE;
+  }
+  for (const element of [todayCaloriesGoalEl, todayProteinGoalEl, streakNameEl, readDetailEl, quoteTextEl, quoteAuthorEl]) {
+    element.textContent = "";
+  }
+  setRing(ringCaloriesEl, 0, RING_CALORIES);
+  setRing(ringProteinEl, 0, RING_PROTEIN);
   quoteBoxEl.hidden = true;
-  quoteTextEl.textContent = "";
-  quoteAuthorEl.textContent = "";
 }
 
 /* ---------- one-time move of data from before accounts existed ---------- */
@@ -316,11 +321,11 @@ moveEl.addEventListener("click", async () => {
 // a day can end while the page is open: follow the new day's numbers when the person comes back
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && userId !== null && dateKey(new Date()) !== todayKey) {
-    if (stopToday !== null) {
-      stopToday();
-    }
-    stopToday = listenToday(userId);
-    showReading(userId).catch(showError);
+    showDate();
+    renderToday();
+    renderStreak();
+    stopReading();
+    stopReading = listenReading(userId);
   }
 });
 
@@ -330,21 +335,16 @@ initGate({
   onSignedIn(user) {
     userId = user.uid;
     showGreeting(user);
-    stopToday = listenToday(user.uid);
-    showPomodoro();
+    stopListening = listenStatus(user.uid);
+    stopReading = listenReading(user.uid);
     offerMove(user.uid).catch(showError);
     showQuotes(user.uid).catch(showError);
-    showFoods(user.uid).catch(showError);
-    showHabits(user.uid).catch(showError);
-    showReading(user.uid).catch(showError);
     // not shown as an error: the page itself is fine, and the next visit tries again
     downloadForOffline(user.uid).catch((err) => console.warn("Offline download not finished:", err));
     return () => {
       userId = null;
-      if (stopToday !== null) {
-        stopToday();
-        stopToday = null;
-      }
+      stopListening();
+      stopReading();
       todayKey = null;
       headingEl.innerHTML = DEFAULT_HEADING;
       moveEl.hidden = true;

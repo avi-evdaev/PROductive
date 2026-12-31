@@ -3,7 +3,7 @@ import {
   collection, doc, query, orderBy, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, increment,
   writeBatch, getDocsFromServer,
 } from "../../shared/firebase.js";
-import { GOAL_DEFAULTS, GOAL_MAX } from "../../shared/goals.js";
+import { AUTO_HABITS, streakDays } from "../../shared/auto-habits.js";
 import { DATE_KEY_PATTERN, dateKey, isValidDay } from "../../shared/dates.js";
 import { createStartDate } from "../../shared/start-date.js";
 import { readTotals, earlierFromStreak, habitTotal, loggedDaysTotal } from "./habit-totals.js";
@@ -18,40 +18,6 @@ const MAX_ORDER_ITEMS = 500;
 const HEAT_FULL_AT = 10;
 const COOL_RGB = [26, 29, 33];
 const HOT_RGB = [58, 90, 120];
-
-// Built-in habits. Their numbers are not typed in: each one is the current day streak on the
-// Macros Tracker page, meaning finished days in a row whose logged value passes a test against a number
-// the person sets for themselves.
-// Everyone starts at the fallback and can change their own (kept in the account's settings).
-const AUTO_HABITS = [
-  {
-    field: "protein",
-    setting: "proteinTarget",
-    fallback: GOAL_DEFAULTS.proteinTarget,
-    max: GOAL_MAX.proteinTarget,
-    title: (value) => "Protein " + value + " g",
-    note: () => "Day streak, from Macros Tracker. Resets if a day is missed",
-    passes: (logged, value) => logged >= value,
-    changeLabel: "Change the protein target",
-    dialogTitle: "Protein target",
-    dialogNote: "Each day at or above this many grams extends your streak. A day below it, or with nothing logged, resets it to 0. Today only counts once it is over.",
-    dialogLabel: "Grams per day",
-  },
-  {
-    field: "calories",
-    setting: "calorieLimit",
-    fallback: GOAL_DEFAULTS.calorieLimit,
-    max: GOAL_MAX.calorieLimit,
-    title: () => "Calorie deficit",
-    note: (value) => "Day streak at or under " + value + " kcal. Resets if missed",
-    // a logged 0 is treated as "nothing logged", so an empty day is never counted as a deficit
-    passes: (logged, value) => logged > 0 && logged <= value,
-    changeLabel: "Change the calorie limit",
-    dialogTitle: "Calorie limit",
-    dialogNote: "Each day at or under this many calories extends your deficit streak. A day above it, or with nothing logged, resets it to 0. Today only counts once it is over.",
-    dialogLabel: "Calories per day",
-  },
-];
 
 const listEl = document.getElementById("habit-list");
 const emptyEl = document.getElementById("empty");
@@ -264,28 +230,6 @@ const startDate = createStartDate({
   },
 });
 
-// A day streak: starting from yesterday and going back one day at a time, how many days in a row
-// pass the test. The first day that fails, or has nothing logged, ends it, and what came before
-// no longer counts, so a miss sends the number back to 0. Today is never looked at: the day is
-// not over, so it can neither extend the streak nor break it.
-const MAX_STREAK_LOOKBACK = 3660;  // ten years of days: a safety stop, the data ends long before
-
-function streakDays(auto) {
-  const limit = settings[auto.setting];
-  const day = new Date();
-  let streak = 0;
-  for (let step = 0; step < MAX_STREAK_LOOKBACK; step += 1) {
-    day.setDate(day.getDate() - 1);  // calendar arithmetic, so month ends and clock changes are safe
-    const entry = nutritionByDay[dateKey(day)];
-    const logged = entry ? entry[auto.field] : null;
-    if (logged === null || !auto.passes(logged, limit)) {
-      return streak;
-    }
-    streak += 1;
-  }
-  return streak;
-}
-
 function addHabit(name) {
   saves.track(addDoc(habitsCollection(), { name: name, count: 0, createdAt: Date.now() }));
 }
@@ -449,7 +393,7 @@ function makeAutoRow(item, index, total) {
   note.className = "auto-note";
   note.textContent = auto.note(value);
 
-  const days = streakDays(auto);
+  const days = streakDays(auto, nutritionByDay, value);
   row.style.backgroundColor = heatColor(days);
   const totalDays = loggedDaysTotal(nutritionByDay, startDate.day,
     (entry) => entry[auto.field] !== null && auto.passes(entry[auto.field], value));

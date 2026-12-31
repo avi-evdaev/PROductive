@@ -39,6 +39,7 @@ const APP_FILES = [
   "pages/productivity/habits.js",
   "pages/productivity/pomodoro.html",
   "pages/productivity/pomodoro.js",
+  "shared/auto-habits.js",
   "shared/build.js",
   "shared/chart.js",
   "shared/dates.js",

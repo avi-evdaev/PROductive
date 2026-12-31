@@ -58,8 +58,6 @@
 .quote-body .quote-author { text-align: left; }
 .quote-body .quote-author::before { content: "\2014\00a0"; }
 
-.home-quote { margin: 32px 0 0; }
-.home-quote .quote-text { font-size: clamp(1.15rem, 4.6vw, 1.5rem); }
 
 #another { display: block; width: 100%; height: var(--cell); font-size: 1rem; }
 

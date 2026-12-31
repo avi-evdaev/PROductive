@@ -1,19 +1,4 @@
-/* ---------- home: sections of tiles ---------- */
-
-.home-section { margin-top: 26px; }
-.home-section:first-of-type { margin-top: 4px; }
-.sec-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 4px 10px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.sec-label::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+/* ---------- home: a status page of tiles ---------- */
 
 .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .span2 { grid-column: span 2; }
@@ -59,18 +44,27 @@
 .today-label { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 .today-label i { width: 10px; height: 10px; border-radius: 3px; }
 
-/* the quote on the home page: a card, in the colour of Literature */
+/* a Hebrew habit or book name stays under its number instead of jumping to the right edge */
+.tile-meta[dir] { text-align: left; }
+
+/* the quote on the home page: one quiet line or two between the greeting and the numbers */
 .home-quote {
-  margin: 12px 0 0;
-  padding: 20px 20px 18px;
+  display: -webkit-box;
+  margin: 0 4px 16px;
+  padding: 0;
   border: 0;
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+  font-family: var(--book);
+  font-size: 0.95rem;
+  font-style: italic;
+  line-height: 1.4;
+  /* a very long quote is cut after four lines, so the numbers stay on the first screen */
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
 }
 .home-quote::before { content: none; }
-.home-quote .quote-text { margin: 0; font-size: clamp(1.15rem, 4.8vw, 1.4rem); line-height: 1.4; font-style: normal; }
-.home-quote .quote-author { margin-top: 12px; text-align: left; font-variant: normal; letter-spacing: 0; font-style: italic; }
-.home-quote .qm { margin-bottom: 6px; color: var(--accent-line); }
+.home-quote cite { color: var(--faint); }
+.home-quote cite::before { content: "\2014\00a0"; }
 
 [hidden] { display: none !important; }

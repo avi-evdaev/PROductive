@@ -16,6 +16,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js">
   <link rel="modulepreload" href="pages/home/home.js">
+  <link rel="modulepreload" href="shared/auto-habits.js">
   <link rel="modulepreload" href="shared/goals.js">
   <link rel="modulepreload" href="shared/dates.js">
   <!-- Chrome only: starts loading a page in the background when you hover or press its button -->
@@ -50,65 +51,38 @@
     <div id="content" hidden>
       <p id="error" class="error" role="alert" hidden></p>
 
-      <!-- Fitness first: it holds the numbers you look at every day -->
-      <section class="home-section s-fit" aria-labelledby="sec-fit">
-        <h2 id="sec-fit" class="sec-label">Fitness</h2>
-        <div class="bento">
-          <a class="tile span2 today" href="pages/fitness/nutrition.html" aria-label="Macros Tracker">
-            <svg class="today-rings" viewBox="0 0 128 128" width="112" height="112" aria-hidden="true">
-              <g transform="rotate(-90 64 64)">
-                <circle cx="64" cy="64" r="54" fill="none" style="stroke:var(--fit)" stroke-opacity=".2" stroke-width="12"/>
-                <circle id="ring-calories" cx="64" cy="64" r="54" fill="none" style="stroke:var(--fit)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 339.3"/>
-                <circle cx="64" cy="64" r="37" fill="none" style="stroke:var(--pro)" stroke-opacity=".2" stroke-width="12"/>
-                <circle id="ring-protein" cx="64" cy="64" r="37" fill="none" style="stroke:var(--pro)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 232.5"/>
-              </g>
-            </svg>
-            <div class="today-lines">
-              <div><span class="today-label"><i style="background:var(--fit)"></i>Calories</span><b><span id="today-calories">&mdash;</span><small id="today-calories-goal"></small></b></div>
-              <div><span class="today-label"><i style="background:var(--pro)"></i>Protein</span><b><span id="today-protein">&mdash;</span><small id="today-protein-goal"></small></b></div>
-            </div>
-            <svg class="i tile-go" width="20" height="20" aria-hidden="true"><use href="#i-right"/></svg>
-          </a>
-          <a class="tile span2 wide" href="pages/fitness/macros.html">
-            <span class="tile-chip"><svg class="i" width="22" height="22" aria-hidden="true"><use href="#i-utensils"/></svg></span>
-            <div><h3>Macros Menu</h3><p id="foods-count" class="tile-meta" style="margin:0">&nbsp;</p></div>
-            <svg class="i tile-go" width="20" height="20" aria-hidden="true"><use href="#i-right"/></svg>
-          </a>
-        </div>
-      </section>
+      <!-- one random quote from your Quotes page, picked again on every page load -->
+      <blockquote id="home-quote" class="home-quote" hidden>
+        <span id="home-quote-text" dir="auto"></span>
+        <cite id="home-quote-author" dir="auto"></cite>
+      </blockquote>
 
-      <section class="home-section s-prod" aria-labelledby="sec-prod">
-        <h2 id="sec-prod" class="sec-label">Productivity</h2>
-        <div class="bento">
-          <a class="tile" href="pages/productivity/habits.html">
-            <span class="tile-chip"><svg class="i" width="22" height="22" aria-hidden="true"><use href="#i-flame"/></svg></span>
-            <div><h3>Habits</h3><span class="tile-value"><span id="habit-count">&mdash;</span><small>habits</small></span><p id="habit-best" class="tile-meta">&nbsp;</p></div>
-          </a>
-          <a class="tile" href="pages/productivity/pomodoro.html">
-            <span class="tile-chip"><svg class="i" width="22" height="22" aria-hidden="true"><use href="#i-timer"/></svg></span>
-            <div><h3>Pomodoro</h3><span class="tile-value"><span id="pomo-focus">25</span><small>min focus</small></span><p id="pomo-sessions" class="tile-meta">4 sessions</p></div>
-          </a>
-        </div>
-      </section>
-
-      <section class="home-section s-lit" aria-labelledby="sec-lit">
-        <h2 id="sec-lit" class="sec-label">Literature</h2>
-        <div class="bento">
-          <a class="tile" href="pages/literature/reading.html">
-            <span class="tile-chip"><svg class="i" width="22" height="22" aria-hidden="true"><use href="#i-book"/></svg></span>
-            <div><h3>Reading</h3><span class="tile-value"><span id="read-pages">&mdash;</span><small>pages today</small></span><p id="read-book" class="tile-meta" dir="auto">&nbsp;</p></div>
-          </a>
-          <a class="tile" href="pages/literature/quotes.html">
-            <span class="tile-chip"><svg class="i" width="22" height="22" aria-hidden="true"><use href="#i-quote"/></svg></span>
-            <div><h3>Quotes</h3><span class="tile-value"><span id="quotes-count">&mdash;</span><small>saved</small></span></div>
-          </a>
-        </div>
-        <!-- one random quote from your Quotes page, picked again on every page load -->
-        <blockquote id="home-quote" class="home-quote" hidden>
-          <p id="home-quote-text" class="quote-text" dir="auto"></p>
-          <footer id="home-quote-author" class="quote-author" dir="auto"></footer>
-        </blockquote>
-      </section>
+      <!-- a status page: today's numbers only. The other pages are reached from the tab bar. -->
+      <div class="bento">
+        <a class="tile span2 today s-fit" href="pages/fitness/nutrition.html" aria-label="Macros Tracker">
+          <svg class="today-rings" viewBox="0 0 128 128" width="112" height="112" aria-hidden="true">
+            <g transform="rotate(-90 64 64)">
+              <circle cx="64" cy="64" r="54" fill="none" style="stroke:var(--fit)" stroke-opacity=".2" stroke-width="12"/>
+              <circle id="ring-calories" cx="64" cy="64" r="54" fill="none" style="stroke:var(--fit)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 339.3"/>
+              <circle cx="64" cy="64" r="37" fill="none" style="stroke:var(--pro)" stroke-opacity=".2" stroke-width="12"/>
+              <circle id="ring-protein" cx="64" cy="64" r="37" fill="none" style="stroke:var(--pro)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 232.5"/>
+            </g>
+          </svg>
+          <div class="today-lines">
+            <div><span class="today-label"><i style="background:var(--fit)"></i>Calories</span><b><span id="today-calories">&mdash;</span><small id="today-calories-goal"></small></b></div>
+            <div><span class="today-label"><i style="background:var(--pro)"></i>Protein</span><b><span id="today-protein">&mdash;</span><small id="today-protein-goal"></small></b></div>
+          </div>
+          <svg class="i tile-go" width="20" height="20" aria-hidden="true"><use href="#i-right"/></svg>
+        </a>
+        <a class="tile s-prod" href="pages/productivity/habits.html">
+          <span class="tile-chip"><svg class="i" width="22" height="22" aria-hidden="true"><use href="#i-flame"/></svg></span>
+          <div><h3>Habits streak</h3><span class="tile-value"><span id="streak-days">&mdash;</span><small id="streak-unit">days</small></span><p id="streak-name" class="tile-meta" dir="auto">&nbsp;</p></div>
+        </a>
+        <a class="tile s-lit" href="pages/literature/reading.html">
+          <span class="tile-chip"><svg class="i" width="22" height="22" aria-hidden="true"><use href="#i-timer"/></svg></span>
+          <div><h3>Reading timer</h3><span class="tile-value"><span id="read-minutes">&mdash;</span><small>min today</small></span><p id="read-detail" class="tile-meta" dir="auto">&nbsp;</p></div>
+        </a>
+      </div>
 
       <!-- shown only while data from before accounts existed is still waiting to be copied over -->
       <button id="move" type="button" class="block primary" hidden>Move my existing data into this account</button>
