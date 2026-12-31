@@ -33,6 +33,7 @@ const APP_FILES = [
   "pages/literature/quotes.js",
   "pages/literature/reading.html",
   "pages/literature/reading.js",
+  "pages/productivity/habit-totals.js",
   "pages/productivity/habits.html",
   "pages/productivity/habits.js",
   "pages/productivity/pomodoro.html",

@@ -1,10 +1,11 @@
 import {
   db, initGate, createSaveTracker, describeFirestoreError,
   collection, doc, query, orderBy, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, increment,
-  writeBatch,
+  writeBatch, getDocsFromServer,
 } from "../../shared/firebase.js";
 import { GOAL_DEFAULTS, GOAL_MAX } from "../../shared/goals.js";
 import { DATE_KEY_PATTERN, dateKey } from "../../shared/dates.js";
+import { isValidDay, readTotals, earlierFromStreak, habitTotal, loggedDaysTotal } from "./habit-totals.js";
 
 // Where this page kept its data before it moved to the database
 const LEGACY_KEY = "habitsStreak.habits";
@@ -67,6 +68,12 @@ const targetLabelEl = document.getElementById("target-label");
 const targetInputEl = document.getElementById("target-input");
 const targetErrorEl = document.getElementById("target-error");
 const targetCancelEl = document.getElementById("target-cancel");
+const fromButtonEl = document.getElementById("count-from");
+const fromDialogEl = document.getElementById("from-dialog");
+const fromFormEl = document.getElementById("from-form");
+const fromInputEl = document.getElementById("from-input");
+const fromErrorEl = document.getElementById("from-error");
+const fromCancelEl = document.getElementById("from-cancel");
 
 // Every document lives under the signed-in user's own path (users/<id>/...), and the security
 // rules only let that user read it. userId is set when sign-in completes.
@@ -82,6 +89,9 @@ let settings = defaultSettings();
 // The order the person chose, as a list of ids: the id of a habit, or "auto:<field>" for a built-in one.
 // Kept in the account's settings so it follows them across devices.
 let habitOrder = [];
+// The day the totals start from (a date key), for all habits. null counts everything.
+let countFrom = null;
+let earlierChecked = false;  // saveEarlier() ran for this account
 // Edit mode: each row shows move buttons (and delete, or the target button for a built-in habit)
 // instead of the everyday + and reset buttons, so editing can't change a count by accident.
 let editing = false;
@@ -125,14 +135,39 @@ function listen() {
     for (const snap of snapshot.docs) {
       const data = snap.data();
       if (isValidHabit(data)) {
-        habits.push({ id: snap.id, name: data.name, count: data.count });
+        habits.push({ id: snap.id, name: data.name, count: data.count, ...readTotals(data) });
       } else {
         console.warn("Skipping malformed habit document", snap.id);
       }
     }
     render();
     saves.show();
+    if (!earlierChecked && habits.some((habit) => habit.earlier === null)) {
+      earlierChecked = true;
+      saveEarlier().catch((err) => {
+        // offline: nothing is lost, the next visit tries again
+        if (err.code !== "unavailable") {
+          showError(err);
+        }
+      });
+    }
   }, showError);
+}
+
+// Fixes the starting total of habits from before days were recorded, so it stops depending on
+// today's date. Reads from the server, because an outdated local copy could store a wrong number.
+async function saveEarlier() {
+  const id = userId;
+  const snapshot = await getDocsFromServer(habitsCollection());
+  if (id !== userId) {
+    return;  // signed out meanwhile
+  }
+  for (const snap of snapshot.docs) {
+    const data = snap.data();
+    if (isValidHabit(data) && readTotals(data).earlier === null) {
+      saves.track(updateDoc(habitDoc(snap.id), { earlier: earlierFromStreak(data.count) }));
+    }
+  }
 }
 
 // The Macros Tracker data comes from the same database, so the built-in habits are always computed from
@@ -177,6 +212,7 @@ function listenSettings() {
       }
     }
     habitOrder = isValidOrder(data.habitOrder) ? data.habitOrder : [];
+    countFrom = isValidDay(data.countFrom) ? data.countFrom : null;
     render();
   }, showError);
 }
@@ -223,6 +259,44 @@ targetDialogEl.addEventListener("click", (event) => {
   }
 });
 
+/* ---------- the day the totals start from ---------- */
+
+// "1 January 2026". Built from local parts: new Date("2026-01-01") would be midnight UTC, which is
+// still the day before west of Greenwich.
+function fullDate(key) {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
+fromButtonEl.addEventListener("click", () => {
+  fromInputEl.max = dateKey(new Date());
+  fromInputEl.value = countFrom === null ? "" : countFrom;
+  fromErrorEl.hidden = true;
+  fromDialogEl.showModal();
+});
+
+fromFormEl.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = fromInputEl.value;
+  // a half-filled date is reported as an empty value with badInput set
+  if (fromInputEl.validity.badInput || (value !== "" && (!isValidDay(value) || value > dateKey(new Date())))) {
+    fromErrorEl.textContent = "Choose a full date, up to today.";
+    fromErrorEl.hidden = false;
+    return;
+  }
+  countFrom = value === "" ? null : value;  // shown at once; the saved copy follows
+  saves.track(setDoc(settingsRef(), { countFrom: countFrom }, { merge: true }));
+  render();
+  fromDialogEl.close();
+});
+
+fromCancelEl.addEventListener("click", () => fromDialogEl.close());
+fromDialogEl.addEventListener("click", (event) => {
+  if (event.target === fromDialogEl) {
+    fromDialogEl.close();
+  }
+});
+
 // A day streak: starting from yesterday and going back one day at a time, how many days in a row
 // pass the test. The first day that fails, or has nothing logged, ends it, and what came before
 // no longer counts, so a miss sends the number back to 0. Today is never looked at: the day is
@@ -250,12 +324,23 @@ function addHabit(name) {
 }
 
 // increment() runs on the server, so two devices tapping + at once both count
-function incrementHabit(id) {
-  saves.track(updateDoc(habitDoc(id), { count: increment(1) }));
+function incrementHabit(habit) {
+  // The total is a write of its own, so if the database rules refuse its fields the streak still
+  // works. It goes first: "earlier" must be saved from the streak before this press.
+  const total = { ["days." + dateKey(new Date())]: increment(1) };
+  if (habit.earlier === null) {
+    total.earlier = earlierFromStreak(habit.count);
+  }
+  saves.track(updateDoc(habitDoc(habit.id), total));
+  saves.track(updateDoc(habitDoc(habit.id), { count: increment(1) }));
 }
 
-function resetHabit(id) {
-  saves.track(updateDoc(habitDoc(id), { count: 0 }));
+// Only the streak goes back to 0. The total stays.
+function resetHabit(habit) {
+  if (habit.earlier === null) {
+    saves.track(updateDoc(habitDoc(habit.id), { earlier: earlierFromStreak(habit.count) }));
+  }
+  saves.track(updateDoc(habitDoc(habit.id), { count: 0 }));
 }
 
 function deleteHabit(id) {
@@ -348,12 +433,27 @@ function makeButton(className, label, text, onClick) {
 }
 
 // Every row has the same columns: name, number, then the button slots, flush against the right edge:
-// two in everyday use (+ and reset), three in edit mode. A row that has no buttons keeps empty
+// two in everyday use (+ and reset), three in edit mode (where the total is hidden). A row that has no buttons keeps empty
 // spacers of the same size, so the numbers of all rows stay in one column.
 function makeSpacer() {
   const slot = document.createElement("span");
   slot.className = "slot";
   return slot;
+}
+
+// A number with a small caption under it: the streak or the total.
+function makeNumber(value, caption) {
+  const cell = document.createElement("span");
+  cell.className = "count";
+  const label = document.createElement("small");
+  label.textContent = caption;
+  cell.append(String(value), label);
+  return cell;
+}
+
+// Edit mode has three buttons, so the total makes room for them there.
+function makeNumbers(streak, total) {
+  return editing ? [makeNumber(streak, "streak")] : [makeNumber(streak, "streak"), makeNumber(total, "total")];
 }
 
 // The first two slots in edit mode: move up, move down.
@@ -384,14 +484,13 @@ function makeAutoRow(item, index, total) {
 
   const days = streakDays(auto);
   row.style.backgroundColor = heatColor(days);
-  const count = document.createElement("span");
-  count.className = "count";
-  count.textContent = String(days);
+  const totalDays = loggedDaysTotal(nutritionByDay, countFrom,
+    (entry) => entry[auto.field] !== null && auto.passes(entry[auto.field], value));
 
   const slots = editing
     ? [...makeMoveButtons(item, index, total), makeButton("edit", auto.changeLabel, "\u270e", () => openTargetDialog(auto))]
     : [makeSpacer(), makeSpacer()];
-  row.append(name, count, ...slots, note);
+  row.append(name, ...makeNumbers(days, totalDays), ...slots, note);
   return row;
 }
 
@@ -406,9 +505,6 @@ function makeHabitRow(item, index, total) {
   name.textContent = habit.name;
 
   row.style.backgroundColor = heatColor(habit.count);
-  const count = document.createElement("span");
-  count.className = "count";
-  count.textContent = String(habit.count);
 
   // Deleting is only offered in edit mode, away from the buttons that get tapped every day.
   const slots = editing
@@ -421,10 +517,10 @@ function makeHabitRow(item, index, total) {
       }),
     ]
     : [
-      makeButton("inc", "Increment " + habit.name, "+", () => incrementHabit(habit.id)),
-      makeButton("reset", "Reset " + habit.name, "\u21ba", () => resetHabit(habit.id)),
+      makeButton("inc", "Increment " + habit.name, "+", () => incrementHabit(habit)),
+      makeButton("reset", "Reset the streak of " + habit.name, "\u21ba", () => resetHabit(habit)),
     ];
-  row.append(name, count, ...slots);
+  row.append(name, ...makeNumbers(habit.count, habitTotal(habit, countFrom)), ...slots);
   return row;
 }
 
@@ -498,6 +594,8 @@ function render() {
   }
   editToggleEl.hidden = items.length === 0;
   editToggleEl.textContent = editing ? "Done" : "Edit";
+  fromButtonEl.textContent = countFrom === null
+    ? "Pick a date to start counting from" : "Total counted from " + fullDate(countFrom);
 
   items.forEach((item, index) => {
     listEl.append(item.auto ? makeAutoRow(item, index, items.length) : makeHabitRow(item, index, items.length));
@@ -544,8 +642,13 @@ initGate({
       if (targetDialogEl.open) {
         targetDialogEl.close();
       }
+      if (fromDialogEl.open) {
+        fromDialogEl.close();
+      }
       activeAuto = null;
       habitOrder = [];
+      countFrom = null;
+      earlierChecked = false;
       editing = false;
       settings = defaultSettings();
       userId = null;

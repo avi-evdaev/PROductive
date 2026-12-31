@@ -29,6 +29,9 @@ li { transition: background-color 0.5s ease; }
 #habit-list button.icon,
 #habit-list .slot { width: var(--row-button); height: var(--row-button); font-size: 1.1rem; }
 #habit-list .count { width: 44px; height: var(--row-button); }
+/* the caption under each number says which one it is: streak or total */
+#habit-list .count { flex-direction: column; line-height: 1.1; }
+#habit-list .count small { font-size: 0.62rem; font-weight: 500; color: rgba(255, 255, 255, 0.72); }
 #habit-list li { gap: 6px; padding: 8px 10px; }
 li.auto { flex-wrap: wrap; row-gap: 0; }
 .auto-note {
@@ -135,3 +138,6 @@ input::placeholder { color: var(--faint); }
   color: var(--danger);
   font-weight: 500;
 }
+
+/* the button under the habit list that sets the day the totals start from */
+#count-from { width: 100%; height: var(--cell); margin-top: 12px; font-size: 1rem; }
