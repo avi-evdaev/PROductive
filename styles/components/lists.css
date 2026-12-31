@@ -16,42 +16,10 @@ li {
   padding: 8px 12px;
 }
 li + li { border-top: 1px solid var(--line); }
-/* the heat color is set per row from the script; this just makes a change fade in */
-li { transition: background-color 0.5s ease; }
-
-/* the built-in habit: same row, but no buttons, and a quiet line saying where its number comes from */
-/* an empty button-sized space, so a row without buttons keeps the same columns as a normal habit */
-.slot { flex: none; width: var(--cell); height: var(--cell); }
-
-/* The buttons on a habit row are smaller than the page's usual 48px controls, so a row stays
-   compact and the habit's name gets more room. The number cell stays wide enough for 3 digits. */
-#habit-list { --row-button: 36px; }
-#habit-list button.icon,
-#habit-list .slot { width: var(--row-button); height: var(--row-button); font-size: 1.1rem; }
-#habit-list .count { width: 44px; height: var(--row-button); }
-/* the caption under each number says which one it is: streak or total */
-#habit-list .count { flex-direction: column; line-height: 1.1; }
-#habit-list .count small { font-size: 0.62rem; font-weight: 500; color: rgba(255, 255, 255, 0.72); }
-#habit-list li { gap: 6px; padding: 8px 10px; }
-li.auto { flex-wrap: wrap; row-gap: 0; }
-.auto-note {
-  flex: 0 0 100%;
-  padding: 0 4px 4px;
-  font-size: 0.72rem;
-  font-weight: 400;
-  /* translucent white, so it stays readable on grey and on red */
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.title { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 0 4px; }
-/* a Hebrew name starts where the date under it starts */
-.title .name { flex: none; padding: 0; text-align: left; }
-.last-day { font-size: 0.72rem; font-weight: 400; color: rgba(255, 255, 255, 0.72); }
-/* not logged today: a red edge, readable on every shade of the row's blue */
-#habit-list li.missed { box-shadow: inset 4px 0 0 var(--danger); }
-.missed .last-day { color: #ff9a8f; font-weight: 600; }
 
 .name {
+  flex: 1;
+  padding: 0 4px;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -99,12 +67,6 @@ button.add {
   color: var(--on-accent);
   font-weight: 500;
 }
-/* logged today: a plain check mark, not a faded button */
-button.icon.done:disabled,
-button.icon.done:disabled:hover { background: transparent; color: var(--ink); opacity: 1; filter: none; }
-button.icon.reset.done:disabled,
-button.icon.reset.done:disabled:hover { color: var(--fit); }
-.last-day.was-reset { color: var(--fit); font-weight: 600; }
 button.inc:hover,
 button.add:hover { background: var(--accent); filter: brightness(1.15); }
 

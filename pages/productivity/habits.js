@@ -3,7 +3,7 @@ import {
   collection, doc, query, orderBy, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, increment,
   writeBatch, getDocsFromServer,
 } from "../../shared/firebase.js";
-import { AUTO_HABITS, streakDays, lastFoodDay } from "../../shared/auto-habits.js";
+import { AUTO_HABITS, streakDays, autoTrackedToday } from "../../shared/auto-habits.js";
 import { DATE_KEY_PATTERN, dateKey, isValidDay, labelFromKey } from "../../shared/dates.js";
 import { createStartDate } from "../../shared/start-date.js";
 import { readTotals, earlierFromStreak, habitTotal, loggedDaysTotal, trackedToday, lastTrackedDay } from "./habit-totals.js";
@@ -12,18 +12,18 @@ import { readTotals, earlierFromStreak, habitTotal, loggedDaysTotal, trackedToda
 const LEGACY_KEY = "habitsStreak.habits";
 const MAX_ORDER_ITEMS = 500;
 
-// A habit row grows more blue with its streak: the card colour at 0, a little more with each day, full
-// colour at HEAT_FULL_AT and beyond. The start is the normal row colour, so a habit at 0 looks unchanged.
+// The streak cell grows more blue with the streak: the card colour at 0, a little more with each day, full
+// colour at HEAT_FULL_AT and beyond. The start is the normal cell colour, so a habit at 0 looks unchanged.
 // It is dark enough for white text on it to stay readable.
 const HEAT_FULL_AT = 10;
 const COOL_RGB = [26, 29, 33];
 const HOT_RGB = [15, 95, 184];
 
 const listEl = document.getElementById("habit-list");
-const emptyEl = document.getElementById("empty");
 const errorEl = document.getElementById("error");
 const formEl = document.getElementById("add-form");
 const inputEl = document.getElementById("new-habit");
+const headEl = document.getElementById("habit-head");
 const importEl = document.getElementById("import");
 const editToggleEl = document.getElementById("edit-toggle");
 const statusEl = document.getElementById("status");
@@ -94,7 +94,7 @@ function listen() {
     for (const snap of snapshot.docs) {
       const data = snap.data();
       if (isValidHabit(data)) {
-        habits.push({ id: snap.id, name: data.name, count: data.count, ...readTotals(data) });
+        habits.push({ id: snap.id, name: data.name, count: data.count, when: readWhen(data), ...readTotals(data) });
       } else {
         console.warn("Skipping malformed habit document", snap.id);
       }
@@ -230,8 +230,17 @@ const startDate = createStartDate({
   },
 });
 
-function addHabit(name) {
-  saves.track(addDoc(habitsCollection(), { name: name, count: 0, createdAt: Date.now() }));
+// Which day a press of + or reset talks about. Habits from before this existed have no label: today.
+function readWhen(data) {
+  return data.when === "yesterday" ? "yesterday" : "today";
+}
+
+function addHabit(name, when) {
+  saves.track(addDoc(habitsCollection(), { name: name, count: 0, when: when, createdAt: Date.now() }));
+}
+
+function moveToOtherPart(habit) {
+  saves.track(updateDoc(habitDoc(habit.id), { when: habit.when === "today" ? "yesterday" : "today" }));
 }
 
 // increment() runs on the server, so two devices tapping + at once both count
@@ -252,11 +261,10 @@ function incrementHabit(habit) {
   saves.track(updateDoc(habitDoc(habit.id), { count: increment(1) }));
 }
 
-// The streak goes back to 0 and today counts as tracked, with 0 times done. After a + on the same day
-// it takes that + back, so the total does not count a day that was reset.
+// The streak goes back to 0 and today counts as tracked, with 0 times done.
 function resetHabit(habit) {
-  if (trackedToday(habit) === "reset") {
-    return;
+  if (trackedToday(habit) !== null) {
+    return;  // once a day, like +
   }
   const today = dateKey(new Date());
   // two writes, for the same reason as in incrementHabit
@@ -358,52 +366,64 @@ function makeButton(className, label, text, onClick) {
   return button;
 }
 
-// Every row has the same columns: name, number, then the button slots, flush against the right edge:
-// two in everyday use (+ and reset), three in edit mode (where the total is hidden). A row that has no buttons keeps empty
-// spacers of the same size, so the numbers of all rows stay in one column.
-function makeSpacer() {
-  const slot = document.createElement("span");
-  slot.className = "slot";
-  return slot;
-}
+// The parts of the table, top to bottom, with a thick line between them.
+const PARTS = [
+  { id: "today", title: "Today", empty: "No habits here yet" },
+  { id: "yesterday", title: "Yesterday", empty: "No habits here yet" },
+  { id: "auto", title: "Automatic", empty: "Loading" },
+];
+const COLUMNS = ["Habit", "Status", "Streak", "Total", ""];
+// edit mode has three buttons, so the total makes room for them, and the status for the label button
+const EDIT_COLUMNS = ["Habit", "Label", "Streak", ""];
 
-// A number with a small caption under it: the streak or the total.
-function makeNumber(value, caption) {
-  const cell = document.createElement("span");
-  cell.className = "count";
-  const label = document.createElement("small");
-  label.textContent = caption;
-  cell.append(String(value), label);
+function makeCell(className, ...content) {
+  const cell = document.createElement("td");
+  cell.className = className;
+  cell.append(...content);
   return cell;
 }
 
-// The name with the last tracked day under it. A habit not tracked today also gets a red edge.
-function makeTitle(row, name, lastDay, wasReset) {
-  const today = dateKey(new Date());
-  const title = document.createElement("span");
-  title.className = "title";
-  const last = document.createElement("small");
-  last.className = "last-day";
-  if (lastDay === today) {
-    last.textContent = wasReset ? "Reset today" : "Logged today";
-    last.classList.toggle("was-reset", wasReset);
-  } else {
-    row.classList.add("missed");
-    last.textContent = lastDay === null ? "Not logged yet" : "Last logged " + labelFromKey(lastDay);
+// Green and red both say "Tracked", so the spoken label tells them apart.
+const STATUS = {
+  incremented: { text: "Tracked", label: "Tracked, streak goes on" },
+  reset: { text: "Tracked", label: "Tracked, streak was reset" },
+  none: { text: "Not tracked", label: "Not tracked today" },
+};
+
+function makeStatus(state) {
+  const status = STATUS[state || "none"];
+  const text = document.createElement("span");
+  text.className = "status " + (state || "none");
+  text.textContent = status.text;
+  text.setAttribute("aria-label", status.label);
+  return makeCell("status-cell", text);
+}
+
+function makeStreak(days) {
+  const cell = makeCell("count", String(days));
+  cell.style.backgroundColor = heatColor(days);
+  return cell;
+}
+
+function makeName(text, note) {
+  // textContent, not innerHTML: habit names are user input and must not be parsed as HTML.
+  const name = document.createElement("span");
+  name.className = "name";
+  name.dir = "auto";  // a Hebrew habit name reads right-to-left
+  name.textContent = text;
+  const cell = makeCell("habit-name", name);
+  if (note !== "") {
+    const small = document.createElement("small");
+    small.textContent = note;
+    cell.append(small);
   }
-  title.append(name, last);
-  return title;
+  return cell;
 }
 
-// Edit mode has three buttons, so the total makes room for them there.
-function makeNumbers(streak, total) {
-  return editing ? [makeNumber(streak, "streak")] : [makeNumber(streak, "streak"), makeNumber(total, "total")];
-}
-
-// The first two slots in edit mode: move up, move down.
+// The first two buttons in edit mode: move up, move down, inside the habit's own part.
 function makeMoveButtons(item, index, total) {
-  const up = makeButton("move", "Move up", "\u2191", () => moveItem(item.id, -1));
-  const down = makeButton("move", "Move down", "\u2193", () => moveItem(item.id, 1));
+  const up = makeButton("move", "Move up", "\u2191", () => moveItem(item, -1));
+  const down = makeButton("move", "Move down", "\u2193", () => moveItem(item, 1));
   up.dataset.move = item.id + ":up";
   down.dataset.move = item.id + ":down";
   up.disabled = index === 0;
@@ -411,72 +431,99 @@ function makeMoveButtons(item, index, total) {
   return [up, down];
 }
 
-// A built-in row. Normally it only shows its number; in edit mode it can be moved, and its third
-// button changes the setting it counts against. The explanation sits on its own line underneath.
+function makeButtons(...buttons) {
+  const group = document.createElement("div");
+  group.append(...buttons);
+  return makeCell("habit-buttons", group);
+}
+
+// A built-in row has no + and reset. In edit mode its third button changes the setting it counts against.
 function makeAutoRow(item, index, total) {
   const auto = item.auto;
   const value = settings[auto.setting];
-  const row = document.createElement("li");
-  row.className = "auto";
-
-  const name = document.createElement("span");
-  name.className = "name";
-  name.textContent = auto.title(value);
-  const note = document.createElement("small");
-  note.className = "auto-note";
-  note.textContent = auto.note(value);
-
-  const days = streakDays(auto, nutritionByDay, value);
-  row.style.backgroundColor = heatColor(days);
+  const row = document.createElement("tr");
+  row.className = "habit auto";
+  const name = makeName(auto.title(value), auto.note(value));
+  const streak = makeStreak(streakDays(auto, nutritionByDay, value));
+  if (editing) {
+    row.append(name, makeCell("status-cell"), streak, makeButtons(...makeMoveButtons(item, index, total),
+      makeButton("edit", auto.changeLabel, "\u270e", () => openTargetDialog(auto))));
+    return row;
+  }
   const totalDays = loggedDaysTotal(nutritionByDay, startDate.day,
     (entry) => entry[auto.field] !== null && auto.passes(entry[auto.field], value));
-
-  const slots = editing
-    ? [...makeMoveButtons(item, index, total), makeButton("edit", auto.changeLabel, "\u270e", () => openTargetDialog(auto))]
-    : [makeSpacer(), makeSpacer()];
-  row.append(makeTitle(row, name, lastFoodDay(nutritionByDay), false), ...makeNumbers(days, totalDays), ...slots, note);
+  row.append(name, makeStatus(autoTrackedToday(auto, nutritionByDay, value)), streak,
+             makeCell("count", String(totalDays)), makeCell("habit-buttons"));
   return row;
+}
+
+// "Last: 30 Dec", only while the habit still waits for today's press.
+function lastDayNote(habit) {
+  const lastDay = lastTrackedDay(habit);
+  return trackedToday(habit) !== null || lastDay === null ? "" : "Last: " + labelFromKey(lastDay);
 }
 
 function makeHabitRow(item, index, total) {
   const habit = item.habit;
-  const row = document.createElement("li");
+  const row = document.createElement("tr");
+  row.className = "habit";
+  const name = makeName(habit.name, editing ? "" : lastDayNote(habit));
+  const streak = makeStreak(habit.count);
+  if (editing) {
+    const label = document.createElement("button");
+    label.type = "button";
+    label.className = "small label";
+    label.textContent = habit.when === "today" ? "Today" : "Yesterday";
+    label.setAttribute("aria-label", "Change the label of " + habit.name + ", now " + label.textContent);
+    label.addEventListener("click", () => moveToOtherPart(habit));
+    // Deleting is only offered in edit mode, away from the buttons that get tapped every day.
+    const remove = makeButton("del", "Delete " + habit.name, "\u00d7", () => {
+      if (confirm("Delete \"" + habit.name + "\"?")) {
+        deleteHabit(habit.id);
+      }
+    });
+    row.append(name, makeCell("status-cell", label), streak,
+               makeButtons(...makeMoveButtons(item, index, total), remove));
+    return row;
+  }
 
-  // textContent, not innerHTML: habit names are user input and must not be parsed as HTML.
-  const name = document.createElement("span");
-  name.className = "name";
-  name.dir = "auto";  // a Hebrew habit name reads right-to-left
-  name.textContent = habit.name;
-
-  row.style.backgroundColor = heatColor(habit.count);
-
-  // One of the two a day, + or reset, and the one that was used turns into a mark. After a + the reset
-  // stays open, as the way to take back a + pressed by mistake.
+  // one press a day: after it both buttons are off until tomorrow
   const state = trackedToday(habit);
-  const plus = state === "incremented"
-    ? makeButton("inc done", habit.name + " is logged today", "\u2713", () => {})
-    : makeButton("inc", "Increment " + habit.name, "+", () => incrementHabit(habit));
+  const plus = makeButton("inc", "Increment " + habit.name, "+", () => incrementHabit(habit));
+  const reset = makeButton("reset", "Reset the streak of " + habit.name, "\u21ba", () => resetHabit(habit));
   plus.disabled = state !== null;
-  const reset = makeButton(state === "reset" ? "reset done" : "reset",
-    "Reset the streak of " + habit.name, "\u21ba", () => resetHabit(habit));
-  reset.disabled = state === "reset";
-
-  // Deleting is only offered in edit mode, away from the buttons that get tapped every day.
-  const slots = editing
-    ? [
-      ...makeMoveButtons(item, index, total),
-      makeButton("del", "Delete " + habit.name, "\u00d7", () => {
-        if (confirm("Delete \"" + habit.name + "\"?")) {
-          deleteHabit(habit.id);
-        }
-      }),
-    ]
-    : [
-      plus,
-      reset,
-    ];
-  row.append(makeTitle(row, name, lastTrackedDay(habit), state === "reset"), ...makeNumbers(habit.count, habitTotal(habit, startDate.day)), ...slots);
+  reset.disabled = state !== null;
+  row.append(name, makeStatus(state), streak,
+             makeCell("count", String(habitTotal(habit, startDate.day))), makeButtons(plus, reset));
   return row;
+}
+
+function partOf(item) {
+  return item.auto ? "auto" : item.habit.when;
+}
+
+function makePart(part, items) {
+  const body = document.createElement("tbody");
+  const columns = editing ? EDIT_COLUMNS.length : COLUMNS.length;
+  const title = document.createElement("th");
+  title.colSpan = columns;
+  title.scope = "rowgroup";
+  title.textContent = part.title;
+  const titleRow = document.createElement("tr");
+  titleRow.className = "part-title";
+  titleRow.append(title);
+  body.append(titleRow);
+  items.forEach((item, index) => {
+    body.append(item.auto ? makeAutoRow(item, index, items.length) : makeHabitRow(item, index, items.length));
+  });
+  if (items.length === 0) {
+    const cell = makeCell("part-empty", part.empty);
+    cell.colSpan = columns;
+    const row = document.createElement("tr");
+    row.append(cell);
+    body.append(row);
+  }
+  return body;
 }
 
 // Everything on the list in the order it is shown: built-in habits and the person's own. Ids that
@@ -506,15 +553,18 @@ function orderedItems() {
     .map((entry) => entry.item);
 }
 
-// Swaps a row with its neighbour and saves the whole new order. Saving the full list (not just the
-// two swapped ids) also settles the position of anything that was not in the saved order yet.
-function moveItem(id, delta) {
+// Swaps a row with its neighbour in the same part and saves the whole new order. Saving the full list
+// (not just the two swapped ids) also settles the position of anything not in the saved order yet.
+function moveItem(item, delta) {
+  const id = item.id;
   const items = orderedItems();
-  const index = items.findIndex((item) => item.id === id);
-  const target = index + delta;
-  if (index < 0 || target < 0 || target >= items.length) {
+  const part = items.filter((other) => partOf(other) === partOf(item));
+  const neighbour = part[part.findIndex((other) => other.id === id) + delta];
+  if (neighbour === undefined) {
     return;
   }
+  const index = items.findIndex((other) => other.id === id);
+  const target = items.indexOf(neighbour);
   [items[index], items[target]] = [items[target], items[index]];
   habitOrder = items.map((item) => item.id);
   saves.track(setDoc(settingsRef(), { habitOrder: habitOrder }, { merge: true }));
@@ -540,8 +590,6 @@ function render() {
   // button had the keyboard focus, so it keeps it.
   const focusedMove = document.activeElement && listEl.contains(document.activeElement)
     ? document.activeElement.dataset.move : undefined;
-  listEl.replaceChildren();
-
   const items = orderedItems();
   // with nothing on the list there is nothing to edit
   if (items.length === 0) {
@@ -550,11 +598,20 @@ function render() {
   editToggleEl.hidden = items.length === 0;
   editToggleEl.textContent = editing ? "Done" : "Edit";
 
-  items.forEach((item, index) => {
-    listEl.append(item.auto ? makeAutoRow(item, index, items.length) : makeHabitRow(item, index, items.length));
+  const heads = (editing ? EDIT_COLUMNS : COLUMNS).map((text) => {
+    const head = document.createElement("th");
+    head.scope = "col";
+    head.textContent = text;
+    return head;
   });
-
-  emptyEl.hidden = habits.length > 0;
+  headEl.replaceChildren(...heads);
+  listEl.classList.toggle("editing", editing);
+  for (const body of [...listEl.tBodies]) {
+    body.remove();
+  }
+  for (const part of PARTS) {
+    listEl.append(makePart(part, items.filter((item) => partOf(item) === part.id)));
+  }
 
   if (focusedMove !== undefined) {
     const again = listEl.querySelector('[data-move="' + focusedMove + '"]');
@@ -570,7 +627,7 @@ formEl.addEventListener("submit", (event) => {
   if (name === "") {
     return;
   }
-  addHabit(name);
+  addHabit(name, new FormData(formEl).get("when"));
   inputEl.value = "";
 });
 

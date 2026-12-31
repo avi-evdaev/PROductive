@@ -34,6 +34,7 @@
   --accent-edge: var(--prod-edge);
   --on-accent: var(--prod-on);
 
+  --good: #35c759;            /* tracked */
   --danger: #ff4d3d;
   --danger-soft: rgba(255, 77, 61, 0.15);
   /* one height for every input and button, so nothing looks bigger than its neighbour */

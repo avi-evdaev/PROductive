@@ -49,10 +49,10 @@
 .habit-bar { display: flex; height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
 .habit-bar i { flex: 0 1 0; background: var(--group); transition: flex-grow 0.3s; }
 /* one colour per group, shared by its number and its part of the bar */
-.manual { --group: var(--danger); }
+.manual { --group: var(--fit); }
 .habit-counts .auto, .habit-bar .auto { --group: var(--faint); }
-.incremented { --group: var(--prod); }
-.habit-counts .reset, .habit-bar .reset { --group: var(--fit); }
+.habit-counts .incremented, .habit-bar .incremented { --group: var(--good); }
+.habit-counts .reset, .habit-bar .reset { --group: var(--danger); }
 .habit-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .habit-counts > div {
   display: grid;

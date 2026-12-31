@@ -12,7 +12,7 @@ export const AUTO_HABITS = [
     fallback: GOAL_DEFAULTS.proteinTarget,
     max: GOAL_MAX.proteinTarget,
     title: (value) => "Protein " + value + " g",
-    note: () => "Day streak, from Macros Tracker. Resets if a day is missed",
+    note: () => "",
     passes: (logged, value) => logged >= value,
     // more food can still reach the target today
     lostToday: () => false,
@@ -27,7 +27,7 @@ export const AUTO_HABITS = [
     fallback: GOAL_DEFAULTS.calorieLimit,
     max: GOAL_MAX.calorieLimit,
     title: () => "Calorie deficit",
-    note: (value) => "Day streak at or under " + value + " kcal. Resets if missed",
+    note: (value) => value + " kcal or less",
     // a logged 0 is treated as "nothing logged", so an empty day is never counted as a deficit
     passes: (logged, value) => logged > 0 && logged <= value,
     // above the limit there is no way back: the streak will be 0 tomorrow
@@ -61,9 +61,18 @@ export function streakDays(auto, byDay, limit) {
   return streak;
 }
 
-// The last day any food was logged, or null. It is the last logged day of every built-in habit: one
-// meal is enough to count as tracked, whether or not the day ends up reaching the goal.
-export function lastFoodDay(byDay) {
+// What a built-in habit's day looks like so far: "incremented", "reset", or null if no food was logged.
+// One meal is enough to count as tracked, whether or not the day ends up reaching the goal.
+export function autoTrackedToday(auto, byDay, goal) {
+  const today = dateKey(new Date());
+  if (lastFoodDay(byDay) !== today) {
+    return null;
+  }
+  return auto.lostToday(byDay[today][auto.field], goal) ? "reset" : "incremented";
+}
+
+// The last day any food was logged, or null.
+function lastFoodDay(byDay) {
   const days = Object.keys(byDay).filter((day) => byDay[day].calories > 0 || byDay[day].protein > 0).sort();
   return days.length === 0 ? null : days[days.length - 1];
 }

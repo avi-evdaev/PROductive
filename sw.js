@@ -57,6 +57,7 @@ const APP_FILES = [
   "styles/components/shell.css",
   "styles/components/table.css",
   "styles/components/theme.css",
+  "styles/pages/habits.css",
   "styles/pages/home.css",
   "styles/pages/macros.css",
   "styles/pages/nutrition.css",

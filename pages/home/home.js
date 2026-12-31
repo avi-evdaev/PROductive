@@ -4,7 +4,7 @@ import {
   getDocsFromServer, setDoc, writeBatch,
 } from "../../shared/firebase.js";
 import { GOAL_DEFAULTS, readGoals } from "../../shared/goals.js";
-import { AUTO_HABITS, streakDays, lastFoodDay } from "../../shared/auto-habits.js";
+import { AUTO_HABITS, streakDays, autoTrackedToday } from "../../shared/auto-habits.js";
 import { DATE_KEY_PATTERN, dateKey } from "../../shared/dates.js";
 import { readTotals, trackedToday } from "../productivity/habit-totals.js";
 
@@ -97,15 +97,12 @@ function renderToday() {
 // Every row of the Habits page: the person's own habits and the built-in ones, which are worked out
 // from the Macros Tracker and not stored anywhere.
 function allHabits() {
-  const today = dateKey(new Date());
-  const ateToday = lastFoodDay(nutritionByDay) === today;
   const builtIn = AUTO_HABITS.map((auto) => {
     const goal = goals[auto.setting];
-    let group = "auto";
-    if (ateToday) {
-      group = auto.lostToday(nutritionByDay[today][auto.field], goal) ? "reset" : "incremented";
-    }
-    return { name: auto.title(goal), streak: streakDays(auto, nutritionByDay, goal), group: group };
+    return {
+      name: auto.title(goal), streak: streakDays(auto, nutritionByDay, goal),
+      group: autoTrackedToday(auto, nutritionByDay, goal) || "auto",
+    };
   });
   const own = habits.map((habit) => ({
     name: habit.name, streak: habit.count, group: trackedToday(habit) || "manual",

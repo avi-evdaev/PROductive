@@ -1,0 +1,55 @@
+/* ---------- habits: one table in three parts ---------- */
+
+.habit-box { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+
+/* fixed: the numbers and buttons keep their width and a long name wraps in what is left */
+.habit-table { table-layout: fixed; }
+.habit-table thead th { position: static; padding: 10px 2px; font-size: 0.6rem; letter-spacing: 0; text-align: center; }
+.habit-table thead th:first-child { padding-left: 12px; text-align: left; }
+.habit-table thead th:nth-child(2) { width: 58px; }
+.habit-table thead th:nth-child(3),
+.habit-table thead th:nth-child(4) { width: 42px; }
+.habit-table thead th:last-child { width: 82px; }
+.habit-table.editing thead th:nth-child(2) { width: 76px; }
+.habit-table.editing thead th:last-child { width: 118px; }
+
+/* the thick line between two parts */
+.habit-table tbody + tbody .part-title th { border-top: 4px solid var(--faint); }
+.part-title th {
+  padding: 8px 12px;
+  background: var(--surface-2);
+  text-align: left;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+/* table.css drops the line under the last row; here only the last part ends the table */
+.habit-table tbody:not(:last-child) tr:last-child > * { border-bottom: 0; }
+
+.habit-table td { height: 56px; }
+.habit-name { padding: 6px 4px 6px 10px; }
+.habit-name .name { display: block; padding: 0; text-align: left; font-size: 0.95rem; line-height: 1.25; }
+.habit-name small { display: block; margin-top: 2px; font-size: 0.7rem; color: var(--muted); }
+.habit-table td.count { display: table-cell; width: auto; text-align: center; border-radius: 0; font-size: 1.1rem; transition: background-color 0.5s ease; }
+
+.status-cell { padding: 0 2px; text-align: center; }
+.status { display: inline-block; font-size: 0.74rem; font-weight: 700; line-height: 1.2; }
+.status.incremented { color: var(--good); }
+.status.reset { color: var(--danger); }
+.status.none { color: var(--fit); }
+button.label { min-width: 0; padding: 0 6px; font-size: 0.72rem; }
+
+.habit-buttons > div { display: flex; justify-content: center; gap: 4px; }
+.habit-buttons button.icon { width: 36px; height: 36px; font-size: 1.1rem; }
+.habit-table.editing .habit-buttons button.icon { width: 34px; height: 34px; }
+.part-empty { padding: 0 12px; color: var(--faint); font-size: 0.85rem; }
+
+/* the new habit form: the label on top, then the name and + */
+.add-habit { flex-wrap: wrap; }
+.add-habit .chart-note { flex: 0 0 100%; margin: 0; }
+.when { display: flex; flex: 0 0 100%; gap: 4px; margin: 0; padding: 4px; border: 0; border-radius: var(--r-field); background: var(--surface); }
+.when label { flex: 1; position: relative; }
+/* invisible but still there, so the keyboard and screen readers can use it */
+.when input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.when span { display: block; padding: 9px 0; border-radius: 8px; text-align: center; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.when input:checked + span { background: var(--accent-soft); color: var(--accent-line); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.when input:focus-visible + span { outline: 2px solid var(--accent-line); }

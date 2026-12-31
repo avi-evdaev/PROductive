@@ -49,13 +49,23 @@
         <button id="edit-toggle" type="button" class="small" hidden>Edit</button>
       </div>
 
-      <ul id="habit-list"></ul>
-      <p id="empty" class="empty" hidden>No habits yet.</p>
+      <!-- one table in three parts (Today, Yesterday, Automatic), filled in by habits.js -->
+      <div class="habit-box">
+        <table id="habit-list" class="habit-table">
+          <thead><tr id="habit-head"></tr></thead>
+        </table>
+      </div>
 
-      <form id="add-form">
+      <form id="add-form" class="add-habit">
+        <fieldset class="when">
+          <legend class="sr-only">What the habit is about</legend>
+          <label><input type="radio" name="when" value="today" checked><span>Today</span></label>
+          <label><input type="radio" name="when" value="yesterday"><span>Yesterday</span></label>
+        </fieldset>
         <input id="new-habit" type="text" dir="auto" placeholder="New habit" maxlength="100"
                autocomplete="off" aria-label="New habit name">
         <button type="submit" class="icon add" aria-label="Add habit">+</button>
+        <p class="chart-note">Today: you track what you did today. Yesterday: today you track what happened yesterday.</p>
       </form>
 
       <button id="count-from" type="button" class="block start-date">Pick a date to start counting from</button>
