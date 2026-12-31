@@ -236,12 +236,18 @@ function addHabit(name) {
 
 // increment() runs on the server, so two devices tapping + at once both count
 function incrementHabit(habit) {
+  const today = dateKey(new Date());
+  if (habit.days[today] > 0) {
+    return;  // once a day
+  }
   // The total is a write of its own, so if the database rules refuse its fields the streak still
   // works. It goes first: "earlier" must be saved from the streak before this press.
-  const total = { ["days." + dateKey(new Date())]: increment(1) };
+  const total = { ["days." + today]: increment(1) };
   if (habit.earlier === null) {
     total.earlier = earlierFromStreak(habit.count);
   }
+  // our own copy moves at once, so a fast double tap cannot count twice
+  habit.days[today] = 1;
   saves.track(updateDoc(habitDoc(habit.id), total));
   saves.track(updateDoc(habitDoc(habit.id), { count: increment(1) }));
 }
@@ -434,6 +440,13 @@ function makeHabitRow(item, index, total) {
 
   row.style.backgroundColor = heatColor(habit.count);
 
+  // + works once a day: after that it is a check mark until tomorrow
+  const done = lastLoggedDay(habit) === dateKey(new Date());
+  const plus = done
+    ? makeButton("inc done", habit.name + " is logged today", "\u2713", () => {})
+    : makeButton("inc", "Increment " + habit.name, "+", () => incrementHabit(habit));
+  plus.disabled = done;
+
   // Deleting is only offered in edit mode, away from the buttons that get tapped every day.
   const slots = editing
     ? [
@@ -445,7 +458,7 @@ function makeHabitRow(item, index, total) {
       }),
     ]
     : [
-      makeButton("inc", "Increment " + habit.name, "+", () => incrementHabit(habit)),
+      plus,
       makeButton("reset", "Reset the streak of " + habit.name, "\u21ba", () => resetHabit(habit)),
     ];
   row.append(makeTitle(row, name, lastLoggedDay(habit)), ...makeNumbers(habit.count, habitTotal(habit, startDate.day)), ...slots);
