@@ -31,11 +31,10 @@ const todayCaloriesGoalEl = document.getElementById("today-calories-goal");
 const todayProteinEl = document.getElementById("today-protein");
 const todayProteinGoalEl = document.getElementById("today-protein-goal");
 // Every habit is in exactly one of these today:
-//   manual       not tracked yet, waits for + or reset on the Habits page
-//   auto         a built-in habit with no food logged yet
+//   missing      not tracked yet: waits for + or reset, or for food if it is a built-in habit
 //   incremented  tracked, the streak goes on
 //   reset        tracked, the streak is back to 0
-const HABIT_GROUPS = ["manual", "auto", "incremented", "reset"];
+const HABIT_GROUPS = ["missing", "incremented", "reset"];
 const streakDaysEl = document.getElementById("streak-days");
 const streakUnitEl = document.getElementById("streak-unit");
 const streakNameEl = document.getElementById("streak-name");
@@ -101,11 +100,11 @@ function allHabits() {
     const goal = goals[auto.setting];
     return {
       name: auto.title(goal), streak: streakDays(auto, nutritionByDay, goal),
-      group: autoTrackedToday(auto, nutritionByDay, goal) || "auto",
+      group: autoTrackedToday(auto, nutritionByDay, goal) || "missing",
     };
   });
   const own = habits.map((habit) => ({
-    name: habit.name, streak: habit.count, group: trackedToday(habit) || "manual",
+    name: habit.name, streak: habit.count, group: trackedToday(habit) || "missing",
   }));
   return [...builtIn, ...own];
 }

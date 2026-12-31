@@ -49,8 +49,7 @@
 .habit-bar { display: flex; height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
 .habit-bar i { flex: 0 1 0; background: var(--group); transition: flex-grow 0.3s; }
 /* one colour per group, shared by its number and its part of the bar */
-.manual { --group: var(--fit); }
-.habit-counts .auto, .habit-bar .auto { --group: var(--faint); }
+.habit-counts .missing, .habit-bar .missing { --group: var(--fit); }
 .habit-counts .incremented, .habit-bar .incremented { --group: var(--good); }
 .habit-counts .reset, .habit-bar .reset { --group: var(--danger); }
 .habit-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -64,6 +63,8 @@
   border-radius: 10px;
   background: var(--surface-2);
 }
+/* what is left to do gets the full width, so more names fit */
+.habit-counts > .missing { grid-column: 1 / -1; }
 .habit-counts b { color: var(--group); font-size: 1.7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .habit-counts span { font-size: 0.82rem; font-weight: 600; line-height: 1.2; }
 .habit-counts small { grid-column: 1 / -1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; font-size: 0.75rem; color: var(--muted); }
