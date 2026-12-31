@@ -1,0 +1,137 @@
+/* ---------- lists: one block with hairlines between rows, like an iOS grouped list ---------- */
+
+ul {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+ul:empty { display: none; }
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+li + li { border-top: 1px solid var(--line); }
+/* the heat color is set per row from the script; this just makes a change fade in */
+li { transition: background-color 0.5s ease; }
+
+/* the built-in habit: same row, but no buttons, and a quiet line saying where its number comes from */
+/* an empty button-sized space, so a row without buttons keeps the same columns as a normal habit */
+.slot { flex: none; width: var(--cell); height: var(--cell); }
+
+/* The buttons on a habit row are smaller than the page's usual 48px controls, so a row stays
+   compact and the habit's name gets more room. The number cell stays wide enough for 3 digits. */
+#habit-list { --row-button: 36px; }
+#habit-list button.icon,
+#habit-list .slot { width: var(--row-button); height: var(--row-button); font-size: 1.1rem; }
+#habit-list .count { width: 44px; height: var(--row-button); }
+#habit-list li { gap: 6px; padding: 8px 10px; }
+li.auto { flex-wrap: wrap; row-gap: 0; }
+.auto-note {
+  flex: 0 0 100%;
+  padding: 0 4px 4px;
+  font-size: 0.72rem;
+  font-weight: 400;
+  /* translucent white, so it stays readable on grey and on red */
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.name {
+  flex: 1;
+  padding: 0 4px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Fixed width AND height, with flex-shrink off, so these stay true squares even when a
+   long habit name wraps onto two lines. 48px is also above Apple's 44px tap-target minimum. */
+.count,
+button.icon {
+  width: var(--cell);
+  height: var(--cell);
+  flex-shrink: 0;
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+button.icon {
+  border: 0;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), opacity var(--ease);
+}
+button.icon:hover { background: var(--surface-3); }
+button.del:hover { background: var(--danger-soft); color: var(--danger); }
+button.icon:active { opacity: 0.6; }
+button.icon:disabled { opacity: 0.25; cursor: default; }
+button.icon:disabled:hover { background: var(--surface-2); }
+
+/* the Edit / Done button sits at the right, just above the list */
+.list-tools { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+
+button.inc,
+button.add {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 500;
+}
+button.inc:hover,
+button.add:hover { background: var(--accent); filter: brightness(1.15); }
+
+button.icon:focus-visible,
+input:focus-visible,
+textarea:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+
+form {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  height: var(--cell);
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  /* iOS Safari zooms the page on focus if the input font is under 16px */
+  font-size: 16px;
+  transition: border-color var(--ease);
+}
+input:focus { border-color: var(--accent-line); }
+input::placeholder { color: var(--faint); }
+
+.empty {
+  margin: 0 0 12px;
+  padding: 18px;
+  border: 1px dashed var(--line-strong);
+  text-align: center;
+  color: var(--muted);
+}
+
+.error {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 500;
+}

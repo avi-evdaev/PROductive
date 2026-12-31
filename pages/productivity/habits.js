@@ -2,12 +2,12 @@ import {
   db, initGate, createSaveTracker, describeFirestoreError,
   collection, doc, query, orderBy, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, increment,
   writeBatch,
-} from "./firebase.js?v=41";
-import { GOAL_DEFAULTS, GOAL_MAX } from "./goals.js?v=41";
+} from "../../shared/firebase.js";
+import { GOAL_DEFAULTS, GOAL_MAX } from "../../shared/goals.js";
+import { DATE_KEY_PATTERN, dateKey } from "../../shared/dates.js";
 
 // Where this page kept its data before it moved to the database
 const LEGACY_KEY = "habitsStreak.habits";
-const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_ORDER_ITEMS = 500;
 
 // A habit row grows more teal with its streak: the card colour at 0, a little more with each day, full
@@ -223,12 +223,6 @@ targetDialogEl.addEventListener("click", (event) => {
   }
 });
 
-// Local date parts, not toISOString(): that converts to UTC and can give the wrong day.
-function dateKey(date) {
-  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" +
-         String(date.getDate()).padStart(2, "0");
-}
-
 // A day streak: starting from yesterday and going back one day at a time, how many days in a row
 // pass the test. The first day that fails, or has nothing logged, ends it, and what came before
 // no longer counts, so a miss sends the number back to 0. Today is never looked at: the day is
@@ -305,6 +299,13 @@ importEl.addEventListener("click", async () => {
   const legacy = readLegacyHabits();
   if (legacy === null) {
     importEl.hidden = true;
+    return;
+  }
+
+  // The batch only finishes once the server confirms it. Offline that never happens, the old copy
+  // would stay in place, and the same data could be imported twice.
+  if (!navigator.onLine) {
+    showError("Connect to the internet to import.");
     return;
   }
 

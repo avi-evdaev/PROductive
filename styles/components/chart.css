@@ -1,0 +1,47 @@
+/* ---------- nutrition chart ---------- */
+
+.chart-box {
+  margin-top: 20px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.chart-title { margin: 0 0 10px; }
+
+#chart { display: block; width: 100%; height: auto; }
+#chart text { fill: var(--muted); font-size: 11px; font-weight: 500; }
+#chart text.placeholder { font-size: 13px; }
+#chart .axis { stroke: var(--line-strong); stroke-width: 1; }
+#chart .grid { stroke: var(--line); stroke-width: 1; }
+#chart .line { fill: none; stroke-linejoin: miter; stroke-linecap: butt; stroke-width: 2; }
+#chart .line.calories { stroke: var(--ink); }
+#chart .line.protein { stroke: var(--accent-line); }
+#chart .dot.calories { fill: var(--ink); }
+#chart .dot.protein { fill: var(--accent-line); }
+/* goal lines: dotted and faded, so they read as a target, not as data */
+#chart .guide { stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0.1 6; opacity: 0.55; }
+#chart .guide.calories { stroke: var(--ink); }
+#chart .guide.protein { stroke: var(--accent-line); }
+/* a thin outline in the panel color keeps the label readable where a data line crosses it */
+#chart text.guide-label { font-size: 10px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+#chart text.guide-label.protein { fill: var(--accent-line); }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+}
+.swatch.calories { background: var(--ink); }
+.swatch.protein { background: var(--accent-line); }
+
+.chart-note { margin: 8px 0 0; font-size: 0.75rem; color: var(--faint); }

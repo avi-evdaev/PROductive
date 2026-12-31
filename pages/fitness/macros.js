@@ -1,7 +1,7 @@
 import {
   db, initGate, createSaveTracker, describeFirestoreError,
   collection, doc, query, orderBy, onSnapshot, addDoc, updateDoc, deleteDoc,
-} from "./firebase.js?v=41";
+} from "../../shared/firebase.js";
 
 const MAX_NAME = 80;
 const MAX_PER = 30;

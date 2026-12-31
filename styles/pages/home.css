@@ -1,0 +1,77 @@
+/* ---------- home: sections of tiles ---------- */
+
+.home-section { margin-top: 26px; }
+.home-section:first-of-type { margin-top: 4px; }
+.sec-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sec-label::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+.bento { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.span2 { grid-column: span 2; }
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 134px;
+  padding: 14px;
+  border-radius: 24px;
+  color: var(--ink);
+  text-decoration: none;
+  background: linear-gradient(155deg, var(--accent-soft) 0%, rgba(26, 26, 46, 0) 70%), var(--surface);
+  box-shadow: inset 0 0 0 1px var(--accent-edge), 0 0 22px -12px var(--accent);
+  transition: transform 0.12s, filter 0.12s;
+}
+.tile:active { transform: scale(0.97); filter: brightness(0.9); }
+.tile:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+.tile.wide { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; min-height: 0; padding: 14px 16px; }
+.tile.today { flex-direction: row; align-items: center; justify-content: flex-start; gap: 18px; min-height: 0; padding: 16px; }
+.tile-chip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 16px -3px var(--accent);
+}
+.tile h3 { margin: 0; font-size: 1.05rem; font-weight: 650; letter-spacing: -0.015em; }
+.tile-value { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.tile-value small { margin-left: 3px; font-size: 0.85rem; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.tile-meta { margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); }
+.tile-go { margin-left: auto; color: var(--faint); }
+
+.today-rings { flex: none; filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.35)); }
+.today-lines { display: grid; flex: 1; gap: 14px; min-width: 0; }
+.today-lines b { display: block; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.today-lines b small { margin-left: 3px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.today-label { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.today-label i { width: 10px; height: 10px; border-radius: 3px; }
+
+/* the quote on the home page: a card, in the colour of Literature */
+.home-quote {
+  margin: 12px 0 0;
+  padding: 20px 20px 18px;
+  border: 0;
+  border-radius: 24px;
+  background: linear-gradient(155deg, var(--accent-soft), rgba(26, 26, 46, 0) 70%), var(--surface);
+  box-shadow: inset 0 0 0 1px var(--accent-edge);
+}
+.home-quote::before { content: none; }
+.home-quote .quote-text { margin: 0; font-size: clamp(1.15rem, 4.8vw, 1.4rem); line-height: 1.4; font-style: normal; }
+.home-quote .quote-author { margin-top: 12px; text-align: left; font-variant: normal; letter-spacing: 0; font-style: italic; }
+.home-quote .qm { margin-bottom: 6px; color: var(--accent-line); }
+
+[hidden] { display: none !important; }

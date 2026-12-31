@@ -4,19 +4,27 @@
 (function () {
   "use strict";
 
+  // The app's root folder, worked out from this script's own address, because pages sit at
+  // different depths and the site itself may live in a subfolder (as it does on GitHub Pages).
+  const ROOT = new URL("../", document.currentScript.src);
+
   // Three kinds of page, each with its own colour (set by the page's body class in style.css).
   const SECTIONS = {
     prod: {
       label: "Productivity", icon: "target",
-      pages: [["habits.html", "Habits"], ["pomodoro.html", "Pomodoro"]],
+      pages: [["pages/productivity/habits.html", "Habits"], ["pages/productivity/pomodoro.html", "Pomodoro"]],
     },
     fit: {
       label: "Fitness", icon: "dumbbell",
-      pages: [["nutrition.html", "Tracker"], ["macros.html", "Menu"], ["weight.html", "Weight"]],
+      pages: [
+        ["pages/fitness/nutrition.html", "Tracker"],
+        ["pages/fitness/macros.html", "Menu"],
+        ["pages/fitness/weight.html", "Weight"],
+      ],
     },
     lit: {
       label: "Literature", icon: "book",
-      pages: [["reading.html", "Reading"], ["quotes.html", "Quotes"]],
+      pages: [["pages/literature/reading.html", "Reading"], ["pages/literature/quotes.html", "Quotes"]],
     },
   };
   const LAST_PAGE_PREFIX = "nav.last.";
@@ -39,7 +47,7 @@
 
   const body = document.body;
   const sectionKey = body.dataset.section || "home";
-  const currentFile = location.pathname.split("/").pop() || "index.html";
+  const currentFile = location.pathname.slice(ROOT.pathname.length) || "index.html";
   const hasAccount = document.getElementById("gate") !== null;
 
   function icon(name, size) {
@@ -71,9 +79,9 @@
     const bar = document.createElement("nav");
     bar.className = "tabbar";
     bar.setAttribute("aria-label", "Sections");
-    const tabs = [{ key: "home", label: "Home", icon: "home", href: "./" }];
+    const tabs = [{ key: "home", label: "Home", icon: "home", href: ROOT.href }];
     for (const [key, section] of Object.entries(SECTIONS)) {
-      tabs.push({ key: key, label: section.label, icon: section.icon, href: recallPage(key) });
+      tabs.push({ key: key, label: section.label, icon: section.icon, href: new URL(recallPage(key), ROOT).href });
     }
     for (const tab of tabs) {
       const link = document.createElement("a");
@@ -102,7 +110,7 @@
     switcher.setAttribute("aria-label", "Pages in " + section.label);
     for (const [file, label] of section.pages) {
       const link = document.createElement("a");
-      link.href = file;
+      link.href = new URL(file, ROOT).href;
       link.textContent = label;
       if (file === currentFile) {
         link.classList.add("on");
@@ -151,7 +159,26 @@
     });
   }
 
+  function showBuild() {
+    const footer = document.getElementById("build");
+    if (footer) {
+      footer.textContent = "Build " + self.APP_BUILD.number + " \u00b7 " + self.APP_BUILD.date;
+    }
+  }
+
+  // sw.js saves the app's files on the device, so it opens with no network. After a new build is
+  // published, the first open downloads it in the background and the next page load shows it.
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) {
+      return;
+    }
+    // updateViaCache "none": always check the server for a new build number, never a cached one
+    navigator.serviceWorker.register(new URL("sw.js", ROOT), { updateViaCache: "none" })
+      .catch((err) => console.warn("The app will not work offline:", err));
+  }
+
   body.insertAdjacentHTML("beforeend", SPRITE);
+  showBuild();
   if (SECTIONS[sectionKey]) {
     rememberPage(sectionKey, currentFile);
   }
@@ -163,4 +190,6 @@
     // a page with no sign-in (Pomodoro) shows the shell right away
     body.classList.add("signed-in");
   }
+  // after "load", so saving the files does not slow down the first visit
+  window.addEventListener("load", registerServiceWorker);
 })();

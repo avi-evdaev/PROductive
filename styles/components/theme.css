@@ -1,0 +1,41 @@
+/* ---------- the colour of each kind of page ---------- */
+
+.s-prod { --accent: var(--prod); --accent-line: var(--prod); --accent-soft: rgba(0, 245, 255, 0.14); --accent-edge: rgba(0, 245, 255, 0.42); --on-accent: #00181a; }
+.s-fit  { --accent: var(--fit);  --accent-line: var(--fit);  --accent-soft: rgba(57, 255, 20, 0.13); --accent-edge: rgba(57, 255, 20, 0.42); --on-accent: #041a02; }
+.s-lit  { --accent: var(--lit);  --accent-line: #bd82fb;     --accent-soft: rgba(168, 85, 247, 0.20); --accent-edge: rgba(168, 85, 247, 0.50); --on-accent: #12062a; }
+
+/* ---------- rounded corners ---------- */
+
+ul, .table-wrap, .stat, .chart-box, .featured, .empty, .error, .move-note { border-radius: var(--r-card); }
+/* hidden overflow clips the rows (and a habit's tint) to the rounded corners */
+ul, .table-wrap { overflow: hidden; }
+dialog.dialog { border-radius: 24px; overflow: hidden; }
+input, textarea { border-radius: var(--r-field); }
+td input { border-radius: 0; }
+button.block, button.small, button.icon, button.big, button.wide { border-radius: var(--r-field); }
+.macros td.act button { border-radius: 0; }
+.count { border-radius: 12px; }
+.pip { border-radius: 5px; }
+
+/* ---------- neon glow on the main buttons ---------- */
+
+button.block.primary,
+button.inc,
+button.add { box-shadow: 0 6px 22px -10px var(--accent); }
+
+/* ---------- chart colours: calories take the page's colour, protein is pink ---------- */
+
+#chart .line.calories, #chart .guide.calories { stroke: var(--accent-line); }
+#chart .dot.calories { fill: var(--accent-line); }
+.swatch.calories { background: var(--accent-line); }
+#chart .line.protein, #chart .guide.protein { stroke: var(--pro); }
+#chart .dot.protein { fill: var(--pro); }
+#chart text.guide-label.protein { fill: var(--pro); }
+.swatch.protein { background: var(--pro); }
+/* reading: pages in the page's colour, minutes in white */
+#chart .line.pages { stroke: var(--accent-line); }
+#chart .dot.pages { fill: var(--accent-line); }
+.swatch.pages { background: var(--accent-line); }
+#chart .line.minutes { stroke: var(--ink); }
+#chart .dot.minutes { fill: var(--ink); }
+.swatch.minutes { background: var(--ink); }

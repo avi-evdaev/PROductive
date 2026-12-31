@@ -1,0 +1,33 @@
+/* ---------- reading session ---------- */
+
+#setup .form-label { display: block; margin-bottom: 8px; }
+#setup input { width: 100%; margin-bottom: 16px; }
+
+#running-book { overflow-wrap: anywhere; }
+.clock.paused { color: var(--faint); }
+
+.text-button {
+  display: block;
+  margin: 16px auto 0;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.text-button:hover { color: var(--ink); }
+
+.stat-value.compact { font-size: 1.05rem; white-space: normal; }
+
+.name .title { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.name .sub { display: block; margin-top: 2px; font-size: 0.78rem; font-weight: 400; color: var(--muted); }
+
+#chart .line.pages { stroke: var(--ink); }
+#chart .line.minutes { stroke: var(--accent-line); }
+#chart .dot.pages { fill: var(--ink); }
+#chart .dot.minutes { fill: var(--accent-line); }
+.swatch.pages { background: var(--ink); }
+.swatch.minutes { background: var(--accent-line); }

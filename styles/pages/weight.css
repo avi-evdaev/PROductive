@@ -1,0 +1,11 @@
+/* ---------- weight tracker ---------- */
+
+/* plain text cells of the weight table (the nutrition table uses inputs instead) */
+td.cell { height: 48px; padding: 0 12px; text-align: center; font-size: 1.05rem; font-weight: 500; }
+/* the flex box is an inner div: display:flex on the td itself would break the table columns */
+.weight-inner { display: flex; align-items: center; justify-content: space-between; }
+.weight-inner span { flex: 1; }
+.weight-inner button.icon { flex: none; width: 36px; height: 36px; font-size: 1.1rem; }
+#log-weight { margin-top: 12px; }
+#chart .line.weight { stroke: var(--accent-line); }
+#chart .dot.weight { fill: var(--accent-line); }

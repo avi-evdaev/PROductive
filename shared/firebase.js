@@ -1,17 +1,19 @@
 // Firebase Web SDK loaded from Google's CDN as ES modules, pinned to one version, because the
 // site is plain static files with no build step. To upgrade, change the version in every URL
-// below (import specifiers must be literal strings, so it can't live in a variable).
+// below (import specifiers must be literal strings, so it can't live in a variable), in the
+// modulepreload links of the pages, and in sw.js.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut,
 } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore,
-  terminate, clearIndexedDbPersistence,
+  terminate, clearIndexedDbPersistence, waitForPendingWrites,
+  collection, doc, getDocsFromServer, getDocFromServer,
 } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js";
 
 export {
-  collection, doc, query, where, orderBy, limit, onSnapshot, getDoc, getDocs, getDocFromCache, getDocsFromCache, addDoc, setDoc, updateDoc,
+  collection, doc, query, where, orderBy, limit, onSnapshot, getDoc, getDocs, getDocFromCache, getDocsFromCache, getDocsFromServer, addDoc, setDoc, updateDoc,
   deleteDoc, increment, writeBatch,
 } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js";
 
@@ -44,6 +46,25 @@ function openDatabase() {
 }
 export const db = openDatabase();
 
+// Everything an account stores under users/<id>/. Add a new page's data here.
+const OFFLINE_COLLECTIONS = ["habits", "nutrition", "nutritionHistory", "foods", "weights", "reading", "quotes"];
+const OFFLINE_META = ["nutrition", "settings"];
+const OFFLINE_READY_KEY = "offline.ready";
+
+// Reading a document from the server also stores it on the device. Each page only reads its own
+// data, so without this a page never opened on this phone would be empty offline. It runs once per
+// account and device (the flag), because every document read counts towards the Firebase quota.
+export async function downloadForOffline(userId) {
+  if (localStorage.getItem(OFFLINE_READY_KEY) === userId) {
+    return;
+  }
+  await Promise.all([
+    ...OFFLINE_COLLECTIONS.map((name) => getDocsFromServer(collection(db, "users", userId, name))),
+    ...OFFLINE_META.map((name) => getDocFromServer(doc(db, "users", userId, "meta", name))),
+  ]);
+  localStorage.setItem(OFFLINE_READY_KEY, userId);
+}
+
 export function describeFirestoreError(err) {
   if (err && err.code === "permission-denied") {
     return "Access denied by the database rules. The latest rules may not be published yet " +
@@ -53,6 +74,23 @@ export function describeFirestoreError(err) {
     return "Cannot reach the database. Check your connection.";
   }
   return err && err.message ? err.message : String(err);
+}
+
+// How long signing out waits for unsent changes to reach the server before asking what to do
+const SYNC_WAIT_MS = 3000;
+
+// True once the server has every change made on this device, including changes queued on an earlier
+// visit. False if that did not happen in time, which is what being offline looks like.
+async function allChangesSynced() {
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(false), SYNC_WAIT_MS);
+  });
+  try {
+    return await Promise.race([waitForPendingWrites(db).then(() => true), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function describeAuthError(err) {
@@ -116,7 +154,12 @@ export function initGate({ onSignedIn }) {
   });
 
   signOutEl.addEventListener("click", async () => {
+    // Signing out wipes the local copy, and unsent changes exist nowhere else.
     try {
+      if (!(await allChangesSynced()) &&
+          !confirm("Some changes have not been synced yet. Signing out now deletes them. Sign out anyway?")) {
+        return;
+      }
       await signOut(auth);
     } catch (err) {
       showMessage(describeAuthError(err));
@@ -126,6 +169,7 @@ export function initGate({ onSignedIn }) {
     // computer keeps nothing. If another tab still has the database open the wipe is
     // refused; the page reloads either way and shows the sign-in screen.
     try {
+      localStorage.removeItem(OFFLINE_READY_KEY);
       await terminate(db);
       await clearIndexedDbPersistence(db);
     } catch (err) {

@@ -1,0 +1,67 @@
+/* ---------- sign-in screen, import button, save status ---------- */
+
+.gate-text {
+  margin: 0 0 16px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.gate button.block {
+  display: block;
+  width: 100%;
+  height: 52px;
+  font-size: 1rem;
+}
+.gate .error { margin-top: 16px; }
+
+#import,
+#move {
+  display: block;
+  width: 100%;
+  height: var(--cell);
+  font-size: 1rem;
+}
+#import { margin: 0 0 16px; }
+#move { margin: 12px 0 0; }
+
+.move-note {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  font-weight: 500;
+}
+
+.account { overflow-wrap: anywhere; }
+
+.session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+button.small {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--ease), opacity var(--ease);
+}
+button.small:hover { background: var(--surface-3); }
+button.small:active { opacity: 0.7; }
+
+#build {
+  margin-top: 32px;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}

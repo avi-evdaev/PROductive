@@ -1,9 +1,10 @@
 import {
-  db, initGate, describeFirestoreError,
+  db, initGate, describeFirestoreError, downloadForOffline,
   collection, doc, query, where, limit, onSnapshot, getDoc, getDocs, getDocFromCache, getDocsFromCache,
-  setDoc, writeBatch,
-} from "./firebase.js?v=41";
-import { GOAL_DEFAULTS, readGoals } from "./goals.js?v=41";
+  getDocsFromServer, setDoc, writeBatch,
+} from "../../shared/firebase.js";
+import { GOAL_DEFAULTS, readGoals } from "../../shared/goals.js";
+import { dateKey } from "../../shared/dates.js";
 
 // Before accounts existed, data lived in these shared collections. It now lives under
 // users/<id>/<name>, and this page offers a one-time copy of the old data into the account.
@@ -51,12 +52,6 @@ let stopToday = null;
 function showError(err) {
   errorEl.textContent = typeof err === "string" ? err : describeFirestoreError(err);
   errorEl.hidden = false;
-}
-
-// Local date parts, not toISOString(): that converts to UTC and can give the wrong day.
-function dateKey(date) {
-  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" +
-         String(date.getDate()).padStart(2, "0");
 }
 
 /* ---------- the title ---------- */
@@ -262,7 +257,9 @@ async function offerMove(id) {
   for (const name of LEGACY_COLLECTIONS) {
     let snapshot;
     try {
-      snapshot = await getDocs(query(collection(db, name), limit(1)));
+      // from the server only: offline, getDocs would answer "empty" and the question would be
+      // settled for good with the old data still not moved
+      snapshot = await getDocsFromServer(query(collection(db, name), limit(1)));
     } catch (err) {
       if (err.code === "permission-denied") {
         // not the account that owns the old data, so there is nothing to move
@@ -285,7 +282,8 @@ async function offerMove(id) {
 async function moveData() {
   let moved = 0;
   for (const name of LEGACY_COLLECTIONS) {
-    const snapshot = await getDocs(collection(db, name));
+    // from the server only: the local copy may hold just part of the old data
+    const snapshot = await getDocsFromServer(collection(db, name));
     // same document ids, so running this twice only rewrites the same documents
     for (let start = 0; start < snapshot.docs.length; start += BATCH_SIZE) {
       const batch = writeBatch(db);
@@ -339,6 +337,8 @@ initGate({
     showFoods(user.uid).catch(showError);
     showHabits(user.uid).catch(showError);
     showReading(user.uid).catch(showError);
+    // not shown as an error: the page itself is fine, and the next visit tries again
+    downloadForOffline(user.uid).catch((err) => console.warn("Offline download not finished:", err));
     return () => {
       userId = null;
       if (stopToday !== null) {

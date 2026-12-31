@@ -1,14 +1,13 @@
 import {
   db, initGate, createSaveTracker, describeFirestoreError,
   collection, doc, query, orderBy, onSnapshot, addDoc, deleteDoc,
-} from "./firebase.js?v=41";
-import { drawLineChart } from "./chart.js?v=41";
+} from "../../shared/firebase.js";
+import { drawLineChart } from "../../shared/chart.js";
+import { pad, dateLabel } from "../../shared/dates.js";
 
 const MIN_KG = 20;
 const MAX_KG = 500;
 const CHART_LOGS = 60;
-const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const wrapEl = document.getElementById("table-wrap");
 const rowsEl = document.getElementById("rows");
@@ -67,16 +66,7 @@ function listen() {
 
 /* ---------- display ---------- */
 
-function pad(number) {
-  return String(number).padStart(2, "0");
-}
-
 // Local time, not UTC, so the log shows the clock on the wall when it was made.
-function dateLabel(timestamp) {
-  const date = new Date(timestamp);
-  return date.getDate() + " " + MONTH_NAMES[date.getMonth()];
-}
-
 function timeLabel(timestamp) {
   const date = new Date(timestamp);
   return pad(date.getHours()) + ":" + pad(date.getMinutes());
@@ -93,7 +83,7 @@ function makeRow(weight) {
   const dateCell = document.createElement("th");
   dateCell.scope = "row";
   dateCell.className = "date";
-  dateCell.textContent = dateLabel(weight.at);
+  dateCell.textContent = dateLabel(new Date(weight.at));
 
   const timeCell = document.createElement("td");
   timeCell.className = "cell";
@@ -106,10 +96,10 @@ function makeRow(weight) {
   const remove = document.createElement("button");
   remove.type = "button";
   remove.className = "icon del";
-  remove.setAttribute("aria-label", "Delete the log from " + dateLabel(weight.at) + " " + timeLabel(weight.at));
+  remove.setAttribute("aria-label", "Delete the log from " + dateLabel(new Date(weight.at)) + " " + timeLabel(weight.at));
   remove.textContent = "×";
   remove.addEventListener("click", () => {
-    if (confirm("Delete " + formatKg(weight.kg) + " kg from " + dateLabel(weight.at) + " " + timeLabel(weight.at) + "?")) {
+    if (confirm("Delete " + formatKg(weight.kg) + " kg from " + dateLabel(new Date(weight.at)) + " " + timeLabel(weight.at) + "?")) {
       saves.track(deleteDoc(weightDoc(weight.id)));
     }
   });
@@ -149,7 +139,7 @@ function renderStats() {
 
 function renderChart() {
   const shown = weights.slice(-CHART_LOGS);
-  const labels = shown.map((weight) => dateLabel(weight.at));
+  const labels = shown.map((weight) => dateLabel(new Date(weight.at)));
   drawLineChart(chartEl, {
     labels: labels,
     zoom: true,

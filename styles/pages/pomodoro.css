@@ -1,0 +1,59 @@
+/* ---------- pomodoro ---------- */
+
+.config { margin-top: 32px; }
+
+.field { margin-bottom: 18px; }
+
+/* small muted uppercase labels: the one place uppercase is kept */
+.field label,
+.form-label,
+.section-title,
+.chart-title,
+.phase,
+.stat-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.field label { display: block; margin-bottom: 8px; }
+
+.stepper { display: flex; gap: 8px; }
+.stepper input {
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+/* the stepper buttons replace the browser's built-in number arrows */
+input[type="number"] { -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+.phase { margin: 0 0 8px; }
+
+/* huge thin digits straight on black, held between two hairlines */
+.clock {
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  line-height: 1;
+  /* scales with the screen so "25:00" fills a phone, and "180:00" still fits */
+  font-size: clamp(4rem, 26vw, 9.5rem);
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  /* equal-width digits stop the clock jittering as it counts */
+  font-variant-numeric: tabular-nums;
+  transition: color 0.3s ease;
+}
+/* blue digits mark a break; heavy white ones mark the end */
+.clock.break { color: var(--accent-line); }
+.clock.done { font-weight: 600; letter-spacing: -0.02em; }
+
+.pips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.pip { width: 16px; height: 16px; border: 1px solid var(--line-strong); }
+.pip.done { background: var(--ink); border-color: var(--ink); }
+.pip.current { background: var(--accent-line); border-color: var(--accent-line); }
+
+.controls { display: flex; gap: 8px; margin-top: 24px; }

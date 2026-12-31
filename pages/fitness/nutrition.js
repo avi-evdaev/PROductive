@@ -2,20 +2,18 @@ import {
   db, initGate, createSaveTracker, describeFirestoreError,
   collection, doc, query, where, limit, onSnapshot, getDoc, getDocs, getDocFromCache, setDoc, writeBatch,
   increment,
-} from "./firebase.js?v=41";
-import { drawLineChart } from "./chart.js?v=41";
-import { GOAL_DEFAULTS, readGoals } from "./goals.js?v=41";
+} from "../../shared/firebase.js";
+import { drawLineChart } from "../../shared/chart.js";
+import { GOAL_DEFAULTS, readGoals } from "../../shared/goals.js";
+import { DATE_KEY_PATTERN, dateKey, dateLabel, labelFromKey } from "../../shared/dates.js";
 
 // Where this page kept its data before it moved to the database
 const LEGACY_KEY = "nutrition.log";
 // The first account's start day. The year only keys the stored data; the table shows just day
 // and month. Accounts that already hold entries from before start dates were per account keep it.
 const DEFAULT_START = { year: 2026, month: 10, day: 26 };
-const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const FIELDS = ["calories", "protein"];
 const MAX_AMOUNT = { calories: 20000, protein: 1000 };
-const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // Typing saves after this pause, so one entry like "2150" is one write, not four.
 const SAVE_DELAY_MS = 700;
 const IMPORT_CHUNK = 400;
@@ -245,20 +243,6 @@ function flushDrafts() {
 
 /* ---------- dates ---------- */
 
-function pad(number) {
-  return String(number).padStart(2, "0");
-}
-
-// Local date parts, not toISOString(): that converts to UTC and would show the wrong day
-// for anyone east of Greenwich shortly after midnight.
-function dateKey(date) {
-  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
-}
-
-function dateLabel(date) {
-  return date.getDate() + " " + MONTH_NAMES[date.getMonth()];
-}
-
 function todayKey() {
   return dateKey(new Date());
 }
@@ -374,11 +358,6 @@ function renderStats() {
 }
 
 /* ---------- chart ---------- */
-
-function labelFromKey(key) {
-  const [, month, day] = key.split("-");
-  return Number(day) + " " + MONTH_NAMES[Number(month) - 1];
-}
 
 function renderChart() {
   const labels = shownKeys.map(labelFromKey);
@@ -707,6 +686,13 @@ importEl.addEventListener("click", async () => {
   const legacy = readLegacyEntries();
   if (legacy === null) {
     importEl.hidden = true;
+    return;
+  }
+
+  // The batch only finishes once the server confirms it. Offline that never happens, the old copy
+  // would stay in place, and the same data could be imported twice.
+  if (!navigator.onLine) {
+    showError("Connect to the internet to import.");
     return;
   }
 

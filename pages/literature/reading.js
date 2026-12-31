@@ -1,8 +1,9 @@
 import {
   db, initGate, createSaveTracker, describeFirestoreError,
   collection, doc, query, orderBy, onSnapshot, addDoc, deleteDoc,
-} from "./firebase.js?v=41";
-import { drawLineChart } from "./chart.js?v=41";
+} from "../../shared/firebase.js";
+import { drawLineChart } from "../../shared/chart.js";
+import { DATE_KEY_PATTERN, pad, dateKey, labelFromKey } from "../../shared/dates.js";
 
 const RUN_KEY = "reading.run";
 const MAX_PAGES = 5000;
@@ -10,9 +11,6 @@ const MAX_BOOK = 120;
 const CHART_DAYS = 14;
 const RECENT_SESSIONS = 20;
 const TICK_MS = 500;
-const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const setupEl = document.getElementById("setup");
 const runningEl = document.getElementById("running");
@@ -109,10 +107,6 @@ function saveRun() {
 // pauses timers, but the clock keeps going.
 function elapsedMs() {
   return run.accumulatedMs + (run.paused ? 0 : Math.max(0, Date.now() - run.startedAt));
-}
-
-function pad(number) {
-  return String(number).padStart(2, "0");
 }
 
 function formatTimer(ms) {
@@ -271,16 +265,10 @@ dialogEl.addEventListener("click", (event) => {
 
 /* ---------- dates ---------- */
 
-// Local date parts, not toISOString(): that converts to UTC and can give the wrong day.
 function dayKey(offsetDays) {
   const date = new Date();
   date.setDate(date.getDate() + offsetDays);
-  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
-}
-
-function labelFromKey(key) {
-  const [, month, day] = key.split("-");
-  return Number(day) + " " + MONTH_NAMES[Number(month) - 1];
+  return dateKey(date);
 }
 
 /* ---------- sessions from the database ---------- */
