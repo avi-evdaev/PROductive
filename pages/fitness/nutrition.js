@@ -36,6 +36,7 @@ const logDialogEl = document.getElementById("log-dialog");
 const logFormEl = document.getElementById("log-form");
 const logCaloriesEl = document.getElementById("log-calories");
 const logProteinEl = document.getElementById("log-protein");
+const logNoteEl = document.getElementById("log-note");
 const logErrorEl = document.getElementById("log-error");
 const logCancelEl = document.getElementById("log-cancel");
 const historyDialogEl = document.getElementById("history-dialog");
@@ -51,7 +52,8 @@ let userId = null;  // set when sign-in completes; everything lives under users/
 const nutritionCollection = () => collection(db, "users", userId, "nutrition");
 const nutritionDoc = (key) => doc(db, "users", userId, "nutrition", key);
 // One document per change to a day's numbers, so the (i) button can show how a total came about:
-//   { day, kind: "log", calories, protein, at }          a "Log food" action (amounts added, or null)
+//   { day, kind: "log", calories, protein, note, at }    a "Log food" action (amounts added, or null;
+//                                                        note: what was eaten, only there if typed)
 //   { day, kind: "edit", field, from, to, at }           a manual edit of one cell (null = empty)
 const historyCollection = () => collection(db, "users", userId, "nutritionHistory");
 
@@ -487,6 +489,7 @@ function openLogDialog() {
   }
   logCaloriesEl.value = "";
   logProteinEl.value = "";
+  logNoteEl.value = "";
   logErrorEl.hidden = true;
   logDialogEl.showModal();
 }
@@ -498,7 +501,7 @@ function showLogError(message) {
 
 // increment() is applied by the server, so two devices logging at the same moment both count.
 // Edits still waiting for their typing pause are sent first, so the meal lands on top of them.
-function addToDay(key, added) {
+function addToDay(key, added, note) {
   flushDrafts();
   const data = {};
   const entry = log[key] || { calories: null, protein: null };
@@ -508,15 +511,30 @@ function addToDay(key, added) {
     entry[field] = (entry[field] === null ? 0 : entry[field]) + value;
   }
   log[key] = entry;
-  const batch = writeBatch(db);
-  batch.set(nutritionDoc(key), data, { merge: true });
-  batch.set(doc(historyCollection()), {
+  const event = {
     day: key, kind: "log",
     calories: added.calories === undefined ? null : added.calories,
     protein: added.protein === undefined ? null : added.protein,
     at: Date.now(),
-  });
-  saves.track(batch.commit());
+  };
+  const save = (historyEntry) => {
+    const batch = writeBatch(db);
+    batch.set(nutritionDoc(key), data, { merge: true });
+    batch.set(doc(historyCollection()), historyEntry);
+    return batch.commit();
+  };
+  if (note === "") {
+    saves.track(save(event));
+  } else {
+    saves.track(save({ ...event, note: note }).catch(async (err) => {
+      if (err.code !== "permission-denied") {
+        throw err;
+      }
+      // database rules that do not know the note field refuse the whole meal: keep its numbers
+      await save(event);
+      throw "The meal was saved without its note: the database rules do not allow notes yet.";
+    }));
+  }
   syncInputs();
   renderStats();
 }
@@ -549,7 +567,7 @@ logFormEl.addEventListener("submit", (event) => {
       return;
     }
   }
-  addToDay(key, added);
+  addToDay(key, added, logNoteEl.value.trim());
   logDialogEl.close();
 });
 
@@ -572,7 +590,8 @@ function toEvent(data) {
   }
   const isAmount = (value) => value === null || Number.isFinite(value);
   if (data.kind === "log" && isAmount(data.calories) && isAmount(data.protein)) {
-    return { kind: "log", at: data.at, calories: data.calories, protein: data.protein };
+    const note = typeof data.note === "string" ? data.note : "";
+    return { kind: "log", at: data.at, calories: data.calories, protein: data.protein, note: note };
   }
   if (data.kind === "edit" && FIELDS.includes(data.field) && isAmount(data.from) && isAmount(data.to)) {
     return { kind: "edit", at: data.at, field: data.field, from: data.from, to: data.to };
@@ -631,6 +650,13 @@ async function openHistory(key) {
     time.textContent = formatTime(event.at);
     const text = document.createElement("span");
     text.textContent = describeEvent(event);
+    if (event.kind === "log" && event.note !== "") {
+      const note = document.createElement("span");
+      note.className = "history-note";
+      note.dir = "auto";  // a Hebrew note reads right-to-left
+      note.textContent = event.note;  // textContent: typed by the person, must not be parsed as HTML
+      text.append(note);
+    }
     row.append(time, text);
     historyListEl.append(row);
   }

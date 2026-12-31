@@ -40,4 +40,6 @@ button.info:active { opacity: 0.6; }
 .history-list { margin: 0 0 8px; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
 .history-list li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-strong); font-size: 0.95rem; }
 .history-list li:last-child { border-bottom: 0; }
+/* what was eaten, on its own line under the amounts */
+.history-note { display: block; margin-top: 2px; color: var(--muted); overflow-wrap: anywhere; }
 .history-time { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
