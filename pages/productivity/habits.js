@@ -372,9 +372,10 @@ const PARTS = [
   { id: "yesterday", title: "Yesterday", empty: "No habits here yet" },
   { id: "auto", title: "Automatic", empty: "Loading" },
 ];
-const COLUMNS = ["Habit", "Status", "Streak", "Total", ""];
+// the first column holds the name of the part, written sideways
+const COLUMNS = ["", "Habit", "Status", "Streak", "Total", ""];
 // edit mode has three buttons, so the total makes room for them, and the status for the label button
-const EDIT_COLUMNS = ["Habit", "Label", "Streak", ""];
+const EDIT_COLUMNS = ["", "Habit", "Label", "Streak", ""];
 
 function makeCell(className, ...content) {
   const cell = document.createElement("td");
@@ -502,27 +503,37 @@ function partOf(item) {
   return item.auto ? "auto" : item.habit.when;
 }
 
+// The line is a row of its own: as a border it would be notched wherever a column line meets it.
+function makeThickLine() {
+  const body = document.createElement("tbody");
+  body.className = "part-line";
+  body.setAttribute("aria-hidden", "true");
+  const cell = document.createElement("td");
+  cell.colSpan = (editing ? EDIT_COLUMNS : COLUMNS).length;
+  body.insertRow().append(cell);
+  return body;
+}
+
 function makePart(part, items) {
   const body = document.createElement("tbody");
-  const columns = editing ? EDIT_COLUMNS.length : COLUMNS.length;
-  const title = document.createElement("th");
-  title.colSpan = columns;
-  title.scope = "rowgroup";
-  title.textContent = part.title;
-  const titleRow = document.createElement("tr");
-  titleRow.className = "part-title";
-  titleRow.append(title);
-  body.append(titleRow);
-  items.forEach((item, index) => {
+  for (const [index, item] of items.entries()) {
     body.append(item.auto ? makeAutoRow(item, index, items.length) : makeHabitRow(item, index, items.length));
-  });
+  }
   if (items.length === 0) {
     const cell = makeCell("part-empty", part.empty);
-    cell.colSpan = columns;
+    cell.colSpan = (editing ? EDIT_COLUMNS : COLUMNS).length - 1;  // all but the part's name
     const row = document.createElement("tr");
     row.append(cell);
     body.append(row);
   }
+  const title = document.createElement("th");
+  title.className = "part-title";
+  title.scope = "rowgroup";
+  title.rowSpan = body.rows.length;
+  const text = document.createElement("span");
+  text.textContent = part.title;
+  title.append(text);
+  body.rows[0].prepend(title);
   return body;
 }
 
@@ -610,6 +621,9 @@ function render() {
     body.remove();
   }
   for (const part of PARTS) {
+    if (part !== PARTS[0]) {
+      listEl.append(makeThickLine());
+    }
     listEl.append(makePart(part, items.filter((item) => partOf(item) === part.id)));
   }
 

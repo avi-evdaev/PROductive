@@ -4,44 +4,62 @@
 
 /* fixed: the numbers and buttons keep their width and a long name wraps in what is left */
 .habit-table { table-layout: fixed; }
-.habit-table thead th { position: static; padding: 10px 2px; font-size: 0.6rem; letter-spacing: 0; text-align: center; }
-.habit-table thead th:first-child { padding-left: 12px; text-align: left; }
-.habit-table thead th:nth-child(2) { width: 58px; }
-.habit-table thead th:nth-child(3),
-.habit-table thead th:nth-child(4) { width: 42px; }
-.habit-table thead th:last-child { width: 82px; }
-.habit-table.editing thead th:nth-child(2) { width: 76px; }
-.habit-table.editing thead th:last-child { width: 118px; }
+.habit-table thead th { position: static; padding: 10px 0; font-size: 0.56rem; letter-spacing: 0; text-align: center; }
+.habit-table thead th:nth-child(1) { width: 24px; border-right: 0; }
+.habit-table thead th:nth-child(2) { padding-left: 8px; text-align: left; }
+.habit-table thead th:nth-child(3) { width: 56px; }
+.habit-table thead th:nth-child(4),
+.habit-table thead th:nth-child(5) { width: 44px; }
+.habit-table thead th:last-child { width: 78px; }
+.habit-table.editing thead th:nth-child(3) { width: 70px; }
+.habit-table.editing thead th:last-child { width: 108px; }
+
+/* the name of a part, sideways along all of its rows, read from bottom to top */
+.part-title { background: var(--surface-2); vertical-align: middle; }
+.part-title span {
+  display: block;
+  margin: 0 auto;
+  padding: 6px 0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  text-align: center;
+  line-height: 24px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 
 /* the thick line between two parts */
-.habit-table tbody + tbody .part-title th { border-top: 4px solid var(--faint); }
-.part-title th {
-  padding: 8px 12px;
-  background: var(--surface-2);
-  text-align: left;
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-/* table.css drops the line under the last row; here only the last part ends the table */
-.habit-table tbody:not(:last-child) tr:last-child > * { border-bottom: 0; }
+.habit-table .part-line td { height: 4px; border: 0; background: var(--faint); }
+/* table.css drops the line under the last row. The part's name reaches down to it from the first row. */
+.habit-table .part-title { border-bottom: 0; }
 
 .habit-table td { height: 56px; }
-.habit-name { padding: 6px 4px 6px 10px; }
-.habit-name .name { display: block; padding: 0; text-align: left; font-size: 0.95rem; line-height: 1.25; }
+.habit-name { padding: 6px 4px 6px 8px; }
+.habit-name .name { display: block; padding: 0; text-align: left; font-size: 0.9rem; line-height: 1.25; text-wrap: balance; }
 .habit-name small { display: block; margin-top: 2px; font-size: 0.7rem; color: var(--muted); }
 .habit-table td.count { display: table-cell; width: auto; text-align: center; border-radius: 0; font-size: 1.1rem; transition: background-color 0.5s ease; }
 
 .status-cell { padding: 0 2px; text-align: center; }
-.status { display: inline-block; font-size: 0.74rem; font-weight: 700; line-height: 1.2; }
+.status { display: block; font-size: 0.74rem; font-weight: 700; line-height: 1.2; }
 .status.incremented { color: var(--good); }
 .status.reset { color: var(--danger); }
 .status.none { color: var(--fit); }
-button.label { min-width: 0; padding: 0 6px; font-size: 0.72rem; }
+button.label { min-width: 0; padding: 0 5px; font-size: 0.72rem; }
 
 .habit-buttons > div { display: flex; justify-content: center; gap: 4px; }
-.habit-buttons button.icon { width: 36px; height: 36px; font-size: 1.1rem; }
-.habit-table.editing .habit-buttons button.icon { width: 34px; height: 34px; }
+.habit-buttons button.icon { width: 34px; height: 36px; font-size: 1.1rem; }
+.habit-table.editing .habit-buttons button.icon { width: 32px; height: 34px; }
 .part-empty { padding: 0 12px; color: var(--faint); font-size: 0.85rem; }
+
+/* the smallest phones: the buttons go under each other, so the name keeps some room */
+@media (max-width: 350px) {
+  .habit-table thead th:last-child,
+  .habit-table.editing thead th:last-child { width: 40px; }
+  .habit-buttons > div { flex-direction: column; align-items: center; padding: 4px 0; }
+}
 
 /* the new habit form: the label on top, then the name and + */
 .add-habit { flex-wrap: wrap; }
