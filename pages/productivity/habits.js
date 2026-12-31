@@ -6,7 +6,7 @@ import {
 import { AUTO_HABITS, streakDays, lastFoodDay } from "../../shared/auto-habits.js";
 import { DATE_KEY_PATTERN, dateKey, isValidDay, labelFromKey } from "../../shared/dates.js";
 import { createStartDate } from "../../shared/start-date.js";
-import { readTotals, earlierFromStreak, habitTotal, loggedDaysTotal, lastLoggedDay } from "./habit-totals.js";
+import { readTotals, earlierFromStreak, habitTotal, loggedDaysTotal, trackedToday, lastTrackedDay } from "./habit-totals.js";
 
 // Where this page kept its data before it moved to the database
 const LEGACY_KEY = "habitsStreak.habits";
@@ -237,7 +237,7 @@ function addHabit(name) {
 // increment() runs on the server, so two devices tapping + at once both count
 function incrementHabit(habit) {
   const today = dateKey(new Date());
-  if (habit.days[today] > 0) {
+  if (trackedToday(habit) !== null) {
     return;  // once a day
   }
   // The total is a write of its own, so if the database rules refuse its fields the streak still
@@ -252,11 +252,20 @@ function incrementHabit(habit) {
   saves.track(updateDoc(habitDoc(habit.id), { count: increment(1) }));
 }
 
-// Only the streak goes back to 0. The total stays.
+// The streak goes back to 0 and today counts as tracked, with 0 times done. After a + on the same day
+// it takes that + back, so the total does not count a day that was reset.
 function resetHabit(habit) {
-  if (habit.earlier === null) {
-    saves.track(updateDoc(habitDoc(habit.id), { earlier: earlierFromStreak(habit.count) }));
+  if (trackedToday(habit) === "reset") {
+    return;
   }
+  const today = dateKey(new Date());
+  // two writes, for the same reason as in incrementHabit
+  const total = { ["days." + today]: 0 };
+  if (habit.earlier === null) {
+    total.earlier = earlierFromStreak(habit.count);
+  }
+  habit.days[today] = 0;
+  saves.track(updateDoc(habitDoc(habit.id), total));
   saves.track(updateDoc(habitDoc(habit.id), { count: 0 }));
 }
 
@@ -368,15 +377,16 @@ function makeNumber(value, caption) {
   return cell;
 }
 
-// The name with the last logged day under it. A habit not logged today also gets a red edge.
-function makeTitle(row, name, lastDay) {
+// The name with the last tracked day under it. A habit not tracked today also gets a red edge.
+function makeTitle(row, name, lastDay, wasReset) {
   const today = dateKey(new Date());
   const title = document.createElement("span");
   title.className = "title";
   const last = document.createElement("small");
   last.className = "last-day";
   if (lastDay === today) {
-    last.textContent = "Logged today";
+    last.textContent = wasReset ? "Reset today" : "Logged today";
+    last.classList.toggle("was-reset", wasReset);
   } else {
     row.classList.add("missed");
     last.textContent = lastDay === null ? "Not logged yet" : "Last logged " + labelFromKey(lastDay);
@@ -424,7 +434,7 @@ function makeAutoRow(item, index, total) {
   const slots = editing
     ? [...makeMoveButtons(item, index, total), makeButton("edit", auto.changeLabel, "\u270e", () => openTargetDialog(auto))]
     : [makeSpacer(), makeSpacer()];
-  row.append(makeTitle(row, name, lastFoodDay(nutritionByDay)), ...makeNumbers(days, totalDays), ...slots, note);
+  row.append(makeTitle(row, name, lastFoodDay(nutritionByDay), false), ...makeNumbers(days, totalDays), ...slots, note);
   return row;
 }
 
@@ -440,12 +450,16 @@ function makeHabitRow(item, index, total) {
 
   row.style.backgroundColor = heatColor(habit.count);
 
-  // + works once a day: after that it is a check mark until tomorrow
-  const done = lastLoggedDay(habit) === dateKey(new Date());
-  const plus = done
+  // One of the two a day, + or reset, and the one that was used turns into a mark. After a + the reset
+  // stays open, as the way to take back a + pressed by mistake.
+  const state = trackedToday(habit);
+  const plus = state === "incremented"
     ? makeButton("inc done", habit.name + " is logged today", "\u2713", () => {})
     : makeButton("inc", "Increment " + habit.name, "+", () => incrementHabit(habit));
-  plus.disabled = done;
+  plus.disabled = state !== null;
+  const reset = makeButton(state === "reset" ? "reset done" : "reset",
+    "Reset the streak of " + habit.name, "\u21ba", () => resetHabit(habit));
+  reset.disabled = state === "reset";
 
   // Deleting is only offered in edit mode, away from the buttons that get tapped every day.
   const slots = editing
@@ -459,9 +473,9 @@ function makeHabitRow(item, index, total) {
     ]
     : [
       plus,
-      makeButton("reset", "Reset the streak of " + habit.name, "\u21ba", () => resetHabit(habit)),
+      reset,
     ];
-  row.append(makeTitle(row, name, lastLoggedDay(habit)), ...makeNumbers(habit.count, habitTotal(habit, startDate.day)), ...slots);
+  row.append(makeTitle(row, name, lastTrackedDay(habit), state === "reset"), ...makeNumbers(habit.count, habitTotal(habit, startDate.day)), ...slots);
   return row;
 }
 

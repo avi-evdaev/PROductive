@@ -102,6 +102,9 @@ button.add {
 /* logged today: a plain check mark, not a faded button */
 button.icon.done:disabled,
 button.icon.done:disabled:hover { background: transparent; color: var(--ink); opacity: 1; filter: none; }
+button.icon.reset.done:disabled,
+button.icon.reset.done:disabled:hover { color: var(--fit); }
+.last-day.was-reset { color: var(--fit); font-weight: 600; }
 button.inc:hover,
 button.add:hover { background: var(--accent); filter: brightness(1.15); }
 

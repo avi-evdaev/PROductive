@@ -2,7 +2,7 @@ import { dateKey, isValidDay } from "../../shared/dates.js";
 
 // The total of a habit: how many times it was done, counted from a start date. Unlike the streak
 // it survives a reset. A habit document keeps two things for it:
-//   days:    { "2026-12-31": 1, ... }     how many times + was pressed on each day
+//   days:    { "2026-12-31": 1, ... }     the days it was tracked: 1 for +, 0 for a reset
 //   earlier: { count, lastDay }           the times from before days were recorded
 // Only the streak number was saved back then, so "earlier" assumes one time per day, ending on
 // lastDay. That is a guess, but the only one the data allows.
@@ -51,10 +51,19 @@ export function habitTotal(habit, from) {
   return total;
 }
 
-// The last day + was pressed, or null. "earlier" is not used: its lastDay is the day the old number
-// was converted, not a day the habit was done.
-export function lastLoggedDay(habit) {
-  const days = Object.keys(habit.days).filter((day) => habit.days[day] > 0).sort();
+// What was done with a habit today: "incremented", "reset", or null if it was not tracked yet.
+export function trackedToday(habit) {
+  const times = habit.days[dateKey(new Date())];
+  if (times === undefined) {
+    return null;
+  }
+  return times > 0 ? "incremented" : "reset";
+}
+
+// The last day the habit was tracked (+ or reset), or null. "earlier" is not used: its lastDay is
+// the day the old number was converted, not a day the habit was done.
+export function lastTrackedDay(habit) {
+  const days = Object.keys(habit.days).sort();
   return days.length === 0 ? null : days[days.length - 1];
 }
 

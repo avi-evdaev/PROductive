@@ -14,6 +14,8 @@ export const AUTO_HABITS = [
     title: (value) => "Protein " + value + " g",
     note: () => "Day streak, from Macros Tracker. Resets if a day is missed",
     passes: (logged, value) => logged >= value,
+    // more food can still reach the target today
+    lostToday: () => false,
     changeLabel: "Change the protein target",
     dialogTitle: "Protein target",
     dialogNote: "Each day at or above this many grams extends your streak. A day below it, or with nothing logged, resets it to 0. Today only counts once it is over.",
@@ -28,6 +30,8 @@ export const AUTO_HABITS = [
     note: (value) => "Day streak at or under " + value + " kcal. Resets if missed",
     // a logged 0 is treated as "nothing logged", so an empty day is never counted as a deficit
     passes: (logged, value) => logged > 0 && logged <= value,
+    // above the limit there is no way back: the streak will be 0 tomorrow
+    lostToday: (logged, value) => logged > value,
     changeLabel: "Change the calorie limit",
     dialogTitle: "Calorie limit",
     dialogNote: "Each day at or under this many calories extends your deficit streak. A day above it, or with nothing logged, resets it to 0. Today only counts once it is over.",

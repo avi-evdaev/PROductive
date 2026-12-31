@@ -6,7 +6,7 @@ import {
 import { GOAL_DEFAULTS, readGoals } from "../../shared/goals.js";
 import { AUTO_HABITS, streakDays, lastFoodDay } from "../../shared/auto-habits.js";
 import { DATE_KEY_PATTERN, dateKey } from "../../shared/dates.js";
-import { readTotals, lastLoggedDay } from "../productivity/habit-totals.js";
+import { readTotals, trackedToday } from "../productivity/habit-totals.js";
 
 // Before accounts existed, data lived in these shared collections. It now lives under
 // users/<id>/<name>, and this page offers a one-time copy of the old data into the account.
@@ -30,12 +30,12 @@ const todayCaloriesEl = document.getElementById("today-calories");
 const todayCaloriesGoalEl = document.getElementById("today-calories-goal");
 const todayProteinEl = document.getElementById("today-protein");
 const todayProteinGoalEl = document.getElementById("today-protein-goal");
-const habitBarEl = document.getElementById("habit-bar");
-const habitsTrackedEl = document.getElementById("habits-tracked");
-const habitsMissingEl = document.getElementById("habits-missing");
-const habitsMissingBoxEl = document.getElementById("habits-missing-box");
-const habitsTotalEl = document.getElementById("habits-total");
-const habitsLeftEl = document.getElementById("habits-left");
+// Every habit is in exactly one of these today:
+//   manual       not tracked yet, waits for + or reset on the Habits page
+//   auto         a built-in habit with no food logged yet
+//   incremented  tracked, the streak goes on
+//   reset        tracked, the streak is back to 0
+const HABIT_GROUPS = ["manual", "auto", "incremented", "reset"];
 const streakDaysEl = document.getElementById("streak-days");
 const streakUnitEl = document.getElementById("streak-unit");
 const streakNameEl = document.getElementById("streak-name");
@@ -50,7 +50,7 @@ let userId = null;
 let goals = { ...GOAL_DEFAULTS };
 let goalsLoaded = false;
 let nutritionByDay = null;  // date key -> { calories, protein }; null until it has arrived
-let habits = null;          // [{ name, count, lastDay }]; null until it has arrived
+let habits = null;          // [{ name, count, days }]; null until it has arrived
 let todayKey = null;
 let stopListening = null;
 let stopReading = null;
@@ -97,12 +97,28 @@ function renderToday() {
 // Every row of the Habits page: the person's own habits and the built-in ones, which are worked out
 // from the Macros Tracker and not stored anywhere.
 function allHabits() {
-  const foodDay = lastFoodDay(nutritionByDay);
+  const today = dateKey(new Date());
+  const ateToday = lastFoodDay(nutritionByDay) === today;
   const builtIn = AUTO_HABITS.map((auto) => {
     const goal = goals[auto.setting];
-    return { name: auto.title(goal), streak: streakDays(auto, nutritionByDay, goal), lastDay: foodDay };
+    let group = "auto";
+    if (ateToday) {
+      group = auto.lostToday(nutritionByDay[today][auto.field], goal) ? "reset" : "incremented";
+    }
+    return { name: auto.title(goal), streak: streakDays(auto, nutritionByDay, goal), group: group };
   });
-  return [...builtIn, ...habits.map((habit) => ({ name: habit.name, streak: habit.count, lastDay: habit.lastDay }))];
+  const own = habits.map((habit) => ({
+    name: habit.name, streak: habit.count, group: trackedToday(habit) || "manual",
+  }));
+  return [...builtIn, ...own];
+}
+
+// names: the habits of the group, or null while nothing is known
+function showGroup(group, names) {
+  const count = names === null ? 0 : names.length;
+  document.getElementById("count-" + group).textContent = names === null ? NO_VALUE : String(count);
+  document.getElementById("names-" + group).textContent = count === 0 ? "\u00a0" : names.join(", ");
+  document.getElementById("bar-" + group).style.flexGrow = String(count);
 }
 
 function renderHabits() {
@@ -110,16 +126,9 @@ function renderHabits() {
     return;
   }
   const all = allHabits();
-  const today = dateKey(new Date());
-  const missing = all.filter((habit) => habit.lastDay !== today);
-  const tracked = all.length - missing.length;
-  habitsTrackedEl.textContent = String(tracked);
-  habitsMissingEl.textContent = String(missing.length);
-  habitsMissingBoxEl.classList.toggle("bad", missing.length > 0);
-  habitsTotalEl.textContent = String(all.length);
-  habitBarEl.style.width = (100 * tracked / all.length) + "%";
-  habitsLeftEl.textContent = missing.length === 0
-    ? "Everything is tracked today" : "Left: " + missing.map((habit) => habit.name).join(", ");
+  for (const group of HABIT_GROUPS) {
+    showGroup(group, all.filter((habit) => habit.group === group).map((habit) => habit.name));
+  }
 
   const best = all.reduce((longest, habit) => (habit.streak > longest.streak ? habit : longest));
   streakDaysEl.textContent = String(best.streak);
@@ -150,7 +159,7 @@ function listenStatus(id) {
     onSnapshot(collection(db, "users", id, "habits"), (snapshot) => {
       habits = snapshot.docs.map((snap) => snap.data())
         .filter((data) => typeof data.name === "string" && Number.isInteger(data.count) && data.count >= 0)
-        .map((data) => ({ name: data.name, count: data.count, lastDay: lastLoggedDay(readTotals(data)) }));
+        .map((data) => ({ name: data.name, count: data.count, days: readTotals(data).days }));
       renderHabits();
     }, showError),
   ];
@@ -232,16 +241,17 @@ function resetTiles() {
   goalsLoaded = false;
   nutritionByDay = null;
   habits = null;
-  for (const element of [todayCaloriesEl, todayProteinEl, habitsTrackedEl, habitsMissingEl, habitsTotalEl, streakDaysEl, readMinutesEl]) {
+  for (const element of [todayCaloriesEl, todayProteinEl, streakDaysEl, readMinutesEl]) {
     element.textContent = NO_VALUE;
   }
-  for (const element of [todayCaloriesGoalEl, todayProteinGoalEl, habitsLeftEl, streakNameEl, readDetailEl, quoteTextEl, quoteAuthorEl]) {
+  for (const element of [todayCaloriesGoalEl, todayProteinGoalEl, streakNameEl, readDetailEl, quoteTextEl, quoteAuthorEl]) {
     element.textContent = "";
   }
   setRing(ringCaloriesEl, 0, RING_CALORIES);
   setRing(ringProteinEl, 0, RING_PROTEIN);
-  habitBarEl.style.width = "0";
-  habitsMissingBoxEl.classList.remove("bad");
+  for (const group of HABIT_GROUPS) {
+    showGroup(group, null);
+  }
   quoteBoxEl.hidden = true;
 }
 
