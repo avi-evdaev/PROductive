@@ -12,12 +12,12 @@ import { readTotals, earlierFromStreak, habitTotal, loggedDaysTotal } from "./ha
 const LEGACY_KEY = "habitsStreak.habits";
 const MAX_ORDER_ITEMS = 500;
 
-// A habit row grows more teal with its streak: the card colour at 0, a little more with each day, full
-// teal at HEAT_FULL_AT and beyond. The start is the normal row colour, so a habit at 0 looks unchanged.
-// The teal is dark enough for white text on it to stay readable.
+// A habit row grows more steel blue with its streak: the card colour at 0, a little more with each day, full
+// colour at HEAT_FULL_AT and beyond. The start is the normal row colour, so a habit at 0 looks unchanged.
+// It is dark enough for white text on it to stay readable.
 const HEAT_FULL_AT = 10;
-const COOL_RGB = [26, 26, 46];
-const HOT_RGB = [0, 112, 124];
+const COOL_RGB = [26, 29, 33];
+const HOT_RGB = [58, 90, 120];
 
 // Built-in habits. Their numbers are not typed in: each one is the current day streak on the
 // Macros Tracker page, meaning finished days in a row whose logged value passes a test against a number

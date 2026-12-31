@@ -13,7 +13,7 @@
   text-transform: uppercase;
   color: var(--muted);
 }
-.sec-label::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.sec-label::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 
 .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .span2 { grid-column: span 2; }
@@ -25,11 +25,11 @@
   gap: 14px;
   min-height: 134px;
   padding: 14px;
-  border-radius: 24px;
+  border-radius: 16px;
   color: var(--ink);
   text-decoration: none;
-  background: linear-gradient(155deg, var(--accent-soft) 0%, rgba(26, 26, 46, 0) 70%), var(--surface);
-  box-shadow: inset 0 0 0 1px var(--accent-edge), 0 0 22px -12px var(--accent);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
   transition: transform 0.12s, filter 0.12s;
 }
 .tile:active { transform: scale(0.97); filter: brightness(0.9); }
@@ -42,10 +42,9 @@
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 13px;
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 0 0 16px -3px var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-line);
 }
 .tile h3 { margin: 0; font-size: 1.05rem; font-weight: 650; letter-spacing: -0.015em; }
 .tile-value { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
@@ -53,7 +52,7 @@
 .tile-meta { margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); }
 .tile-go { margin-left: auto; color: var(--faint); }
 
-.today-rings { flex: none; filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.35)); }
+.today-rings { flex: none; }
 .today-lines { display: grid; flex: 1; gap: 14px; min-width: 0; }
 .today-lines b { display: block; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .today-lines b small { margin-left: 3px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
@@ -65,9 +64,9 @@
   margin: 12px 0 0;
   padding: 20px 20px 18px;
   border: 0;
-  border-radius: 24px;
-  background: linear-gradient(155deg, var(--accent-soft), rgba(26, 26, 46, 0) 70%), var(--surface);
-  box-shadow: inset 0 0 0 1px var(--accent-edge);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .home-quote::before { content: none; }
 .home-quote .quote-text { margin: 0; font-size: clamp(1.15rem, 4.8vw, 1.4rem); line-height: 1.4; font-style: normal; }

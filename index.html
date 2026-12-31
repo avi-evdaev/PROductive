@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0b0b12">
+  <meta name="theme-color" content="#101214">
   <title>PROductive</title>
   <!-- start downloading the Firebase files at once instead of one step after another -->
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
@@ -57,15 +57,15 @@
           <a class="tile span2 today" href="pages/fitness/nutrition.html" aria-label="Macros Tracker">
             <svg class="today-rings" viewBox="0 0 128 128" width="112" height="112" aria-hidden="true">
               <g transform="rotate(-90 64 64)">
-                <circle cx="64" cy="64" r="54" fill="none" stroke="#39ff14" stroke-opacity=".2" stroke-width="12"/>
-                <circle id="ring-calories" cx="64" cy="64" r="54" fill="none" stroke="#39ff14" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 339.3"/>
-                <circle cx="64" cy="64" r="37" fill="none" stroke="#ff00b8" stroke-opacity=".2" stroke-width="12"/>
-                <circle id="ring-protein" cx="64" cy="64" r="37" fill="none" stroke="#ff00b8" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 232.5"/>
+                <circle cx="64" cy="64" r="54" fill="none" style="stroke:var(--fit)" stroke-opacity=".2" stroke-width="12"/>
+                <circle id="ring-calories" cx="64" cy="64" r="54" fill="none" style="stroke:var(--fit)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 339.3"/>
+                <circle cx="64" cy="64" r="37" fill="none" style="stroke:var(--pro)" stroke-opacity=".2" stroke-width="12"/>
+                <circle id="ring-protein" cx="64" cy="64" r="37" fill="none" style="stroke:var(--pro)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 232.5"/>
               </g>
             </svg>
             <div class="today-lines">
-              <div><span class="today-label"><i style="background:#39ff14"></i>Calories</span><b><span id="today-calories">&mdash;</span><small id="today-calories-goal"></small></b></div>
-              <div><span class="today-label"><i style="background:#ff00b8"></i>Protein</span><b><span id="today-protein">&mdash;</span><small id="today-protein-goal"></small></b></div>
+              <div><span class="today-label"><i style="background:var(--fit)"></i>Calories</span><b><span id="today-calories">&mdash;</span><small id="today-calories-goal"></small></b></div>
+              <div><span class="today-label"><i style="background:var(--pro)"></i>Protein</span><b><span id="today-protein">&mdash;</span><small id="today-protein-goal"></small></b></div>
             </div>
             <svg class="i tile-go" width="20" height="20" aria-hidden="true"><use href="#i-right"/></svg>
           </a>

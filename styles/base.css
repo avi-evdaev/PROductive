@@ -1,36 +1,46 @@
-/* PROductive: neon on near-black, rounded cards. Cyan, green and purple mark the three kinds of page. */
+/* PROductive: gunmetal greys with muted metal and leather tones. Steel, bronze and parchment mark
+   the three kinds of page. No glow and no gradients: the numbers are what should stand out. */
 :root {
-  --bg: #0b0b12;
-  --surface: #1a1a2e;
-  --surface-2: #252540;
-  --surface-3: #30304f;
-  --ink: #f5f5f7;
-  --muted: #9d9dba;
-  --faint: #6b6b8a;
+  --bg: #101214;
+  --surface: #1a1d21;
+  --surface-2: #262a2f;
+  --surface-3: #343a41;
+  --ink: #ece9e3;
+  --muted: #a3a8ae;
+  --faint: #7d838a;
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.18);
 
-  /* the colour of each kind of page, and the pink used for protein */
-  --prod: #00f5ff;            /* Productivity: habits, pomodoro */
-  --fit: #39ff14;             /* Fitness: macros tracker, macros menu, weight */
-  --lit: #a855f7;             /* Literature: reading, quotes */
-  --pro: #ff00b8;             /* protein, next to the calories line */
+  /* The colour of each kind of page. soft: a tinted background. edge: a border. on: text on a fill. */
+  --prod: #7ba3c7;            /* Productivity: habits, pomodoro. Steel blue */
+  --prod-soft: rgba(123, 163, 199, 0.13);
+  --prod-edge: rgba(123, 163, 199, 0.34);
+  --prod-on: #0e1720;
+  --fit: #cf9455;             /* Fitness: macros tracker, macros menu, weight. Bronze */
+  --fit-soft: rgba(207, 148, 85, 0.13);
+  --fit-edge: rgba(207, 148, 85, 0.34);
+  --fit-on: #1c1207;
+  --lit: #c6b99c;             /* Literature: reading, quotes. Parchment */
+  --lit-soft: rgba(198, 185, 156, 0.12);
+  --lit-edge: rgba(198, 185, 156, 0.32);
+  --lit-on: #1a160d;
+  --pro: #7ba3c7;             /* protein, next to the bronze calories line */
 
-  /* the accent of the current page. A page picks one with a class (s-prod, s-fit, s-lit); the
-     default is the brand cyan. Text on a neon fill is dark, because white on neon is too faint. */
-  --accent: #00f5ff;          /* fills */
-  --accent-line: #00f5ff;     /* text, lines and chart on the dark background */
-  --accent-soft: rgba(0, 245, 255, 0.14);
-  --accent-edge: rgba(0, 245, 255, 0.42);
-  --on-accent: #00181a;
+  /* the accent of the current page. A page picks one with a class (s-prod, s-fit, s-lit, in
+     components/theme.css); the default is the brand's steel blue */
+  --accent: var(--prod);        /* fills */
+  --accent-line: var(--prod);   /* text, lines and chart on the dark background */
+  --accent-soft: var(--prod-soft);
+  --accent-edge: var(--prod-edge);
+  --on-accent: var(--prod-on);
 
-  --danger: #ff453a;
-  --danger-soft: rgba(255, 69, 58, 0.14);
+  --danger: #d9604f;
+  --danger-soft: rgba(217, 96, 79, 0.15);
   /* one height for every input and button, so nothing looks bigger than its neighbour */
   --cell: 48px;
   --ease: 0.16s ease;
-  --r-card: 20px;
-  --r-field: 14px;
+  --r-card: 14px;
+  --r-field: 10px;
   /* An old-book serif for the quotes: Baskerville ships with macOS and iOS */
   --book: Baskerville, "Baskerville Old Face", "Libre Baskerville", Georgia, "Times New Roman", serif;
   /* dark only */
@@ -45,7 +55,7 @@
   touch-action: manipulation;
 }
 
-::selection { background: var(--accent); color: #ffffff; }
+::selection { background: var(--accent); color: var(--on-accent); }
 
 html { background: var(--bg); }
 
