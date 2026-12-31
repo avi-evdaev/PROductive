@@ -12,12 +12,12 @@ import { readTotals, earlierFromStreak, habitTotal, loggedDaysTotal } from "./ha
 const LEGACY_KEY = "habitsStreak.habits";
 const MAX_ORDER_ITEMS = 500;
 
-// A habit row grows more steel blue with its streak: the card colour at 0, a little more with each day, full
+// A habit row grows more blue with its streak: the card colour at 0, a little more with each day, full
 // colour at HEAT_FULL_AT and beyond. The start is the normal row colour, so a habit at 0 looks unchanged.
 // It is dark enough for white text on it to stay readable.
 const HEAT_FULL_AT = 10;
 const COOL_RGB = [26, 29, 33];
-const HOT_RGB = [58, 90, 120];
+const HOT_RGB = [15, 95, 184];
 
 const listEl = document.getElementById("habit-list");
 const emptyEl = document.getElementById("empty");

@@ -18,7 +18,7 @@ button.block, button.small, button.icon, button.big, button.wide { border-radius
 .count { border-radius: 8px; }
 .pip { border-radius: 5px; }
 
-/* ---------- chart colours: calories take the page's colour, protein is steel blue ---------- */
+/* ---------- chart colours: calories take the page's colour, protein is electric blue ---------- */
 
 .chart .line.calories, .chart .guide.calories { stroke: var(--accent-line); }
 .chart .dot.calories { fill: var(--accent-line); }
@@ -27,7 +27,7 @@ button.block, button.small, button.icon, button.big, button.wide { border-radius
 .chart .dot.protein { fill: var(--pro); }
 .chart text.guide-label.protein { fill: var(--pro); }
 .swatch.protein { background: var(--pro); }
-/* reading: pages in the page's colour, minutes in steel blue */
+/* reading: pages in the page's colour, minutes in electric blue */
 .chart .line.pages { stroke: var(--accent-line); }
 .chart .dot.pages { fill: var(--accent-line); }
 .swatch.pages { background: var(--accent-line); }

@@ -11,12 +11,12 @@ td.cell { height: 48px; padding: 0 8px; text-align: center; font-size: 1.05rem; 
 .chart .dot.weight { fill: var(--accent-line); }
 
 /* BMI categories: one colour each, shared by the gauge, the adult chart and its legend */
-.under  { --band: #7ba3c7; }
-.normal { --band: #7d9f73; }
-.over   { --band: #d9b65c; }
-.obese1 { --band: #cf9455; }
-.obese2 { --band: #bb6a45; }
-.obese3 { --band: #a8483f; }
+.under  { --band: #2e9bff; }
+.normal { --band: #35b558; }
+.over   { --band: #ffc933; }
+.obese1 { --band: #ff8a1f; }
+.obese2 { --band: #f0581f; }
+.obese3 { --band: #d92b20; }
 .bmi .band { fill: var(--band); }
 .legend .swatch { background: var(--band); }
 /* the colour of the box, so the cuts look like gaps */

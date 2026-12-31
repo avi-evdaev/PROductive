@@ -1,41 +1,41 @@
-/* PROductive: gunmetal greys with muted metal and leather tones. Steel, bronze and parchment mark
+/* PROductive: near-black with three strong colours. Electric blue, orange and gold mark
    the three kinds of page. No glow and no gradients: the numbers are what should stand out. */
 :root {
   --bg: #101214;
   --surface: #1a1d21;
   --surface-2: #262a2f;
   --surface-3: #343a41;
-  --ink: #ece9e3;
-  --muted: #a3a8ae;
-  --faint: #7d838a;
+  --ink: #ffffff;
+  --muted: #c3c9d1;
+  --faint: #98a0aa;
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.18);
 
   /* The colour of each kind of page. soft: a tinted background. edge: a border. on: text on a fill. */
-  --prod: #7ba3c7;            /* Productivity: habits, pomodoro. Steel blue */
-  --prod-soft: rgba(123, 163, 199, 0.13);
-  --prod-edge: rgba(123, 163, 199, 0.34);
-  --prod-on: #0e1720;
-  --fit: #cf9455;             /* Fitness: macros tracker, macros menu, weight. Bronze */
-  --fit-soft: rgba(207, 148, 85, 0.13);
-  --fit-edge: rgba(207, 148, 85, 0.34);
-  --fit-on: #1c1207;
-  --lit: #c6b99c;             /* Literature: reading, quotes. Parchment */
-  --lit-soft: rgba(198, 185, 156, 0.12);
-  --lit-edge: rgba(198, 185, 156, 0.32);
-  --lit-on: #1a160d;
-  --pro: #7ba3c7;             /* protein, next to the bronze calories line */
+  --prod: #2e9bff;            /* Productivity: habits, pomodoro. Electric blue */
+  --prod-soft: rgba(46, 155, 255, 0.13);
+  --prod-edge: rgba(46, 155, 255, 0.34);
+  --prod-on: #03101f;
+  --fit: #ff8a1f;             /* Fitness: macros tracker, macros menu, weight. Orange */
+  --fit-soft: rgba(255, 138, 31, 0.13);
+  --fit-edge: rgba(255, 138, 31, 0.34);
+  --fit-on: #1f0e00;
+  --lit: #ffc933;             /* Literature: reading, quotes. Gold */
+  --lit-soft: rgba(255, 201, 51, 0.12);
+  --lit-edge: rgba(255, 201, 51, 0.32);
+  --lit-on: #1f1700;
+  --pro: #2e9bff;             /* protein, next to the orange calories line */
 
   /* the accent of the current page. A page picks one with a class (s-prod, s-fit, s-lit, in
-     components/theme.css); the default is the brand's steel blue */
+     components/theme.css); the default is electric blue */
   --accent: var(--prod);        /* fills */
   --accent-line: var(--prod);   /* text, lines and chart on the dark background */
   --accent-soft: var(--prod-soft);
   --accent-edge: var(--prod-edge);
   --on-accent: var(--prod-on);
 
-  --danger: #d9604f;
-  --danger-soft: rgba(217, 96, 79, 0.15);
+  --danger: #ff4d3d;
+  --danger-soft: rgba(255, 77, 61, 0.15);
   /* one height for every input and button, so nothing looks bigger than its neighbour */
   --cell: 48px;
   --ease: 0.16s ease;
