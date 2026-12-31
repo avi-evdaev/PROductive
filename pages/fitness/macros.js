@@ -156,7 +156,7 @@ function makeInput(food, field) {
   if (field === "name" || field === "per") {
     input.type = "text";
     input.className = "text";
-    // dir=auto: Hebrew names read and align right-to-left, English ones left-to-right
+    // dir=auto: Hebrew names read right-to-left, English ones left-to-right
     input.dir = "auto";
     input.maxLength = field === "name" ? MAX_NAME : MAX_PER;
     input.placeholder = field === "per" ? "—" : "";

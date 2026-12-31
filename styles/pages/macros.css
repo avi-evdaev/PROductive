@@ -19,9 +19,10 @@
 .macros th.act { width: 40px; }
 .macros thead th { padding: 12px 2px; font-size: 0.62rem; letter-spacing: 0.04em; }
 .macros th.food,
-.macros th.per { padding-left: 6px; text-align: start; }
+.macros th.per { text-align: center; }
 .macros td input { text-overflow: ellipsis; }
-/* names and portions are text, so they sit at the start of the cell: left for English, right for Hebrew */
-.macros td input.text { padding: 0 6px; text-align: start; }
+/* centered like the numbers, so Hebrew and English line up in one column. dir=auto on the input
+   (macros.js) still gives each its own reading direction. */
+.macros td input.text { padding: 0 6px; text-align: center; }
 .macros td.act { padding: 0; }
 .macros td.act button { width: 100%; height: 48px; background: transparent; }
