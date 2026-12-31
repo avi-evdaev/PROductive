@@ -1,5 +1,7 @@
 # PROductive
 
+**Open the app:** https://avi-evdaev.github.io/HabitsStreakWeb/
+
 **Be better. In any field.**
 
 PROductive is an app for people who are trying to improve. It keeps your habits, studying,
