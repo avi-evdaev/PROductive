@@ -26,17 +26,17 @@ button.add { box-shadow: 0 6px 22px -10px var(--accent); }
 
 /* ---------- chart colours: calories take the page's colour, protein is pink ---------- */
 
-#chart .line.calories, #chart .guide.calories { stroke: var(--accent-line); }
-#chart .dot.calories { fill: var(--accent-line); }
+.chart .line.calories, .chart .guide.calories { stroke: var(--accent-line); }
+.chart .dot.calories { fill: var(--accent-line); }
 .swatch.calories { background: var(--accent-line); }
-#chart .line.protein, #chart .guide.protein { stroke: var(--pro); }
-#chart .dot.protein { fill: var(--pro); }
-#chart text.guide-label.protein { fill: var(--pro); }
+.chart .line.protein, .chart .guide.protein { stroke: var(--pro); }
+.chart .dot.protein { fill: var(--pro); }
+.chart text.guide-label.protein { fill: var(--pro); }
 .swatch.protein { background: var(--pro); }
 /* reading: pages in the page's colour, minutes in white */
-#chart .line.pages { stroke: var(--accent-line); }
-#chart .dot.pages { fill: var(--accent-line); }
+.chart .line.pages { stroke: var(--accent-line); }
+.chart .dot.pages { fill: var(--accent-line); }
 .swatch.pages { background: var(--accent-line); }
-#chart .line.minutes { stroke: var(--ink); }
-#chart .dot.minutes { fill: var(--ink); }
+.chart .line.minutes { stroke: var(--ink); }
+.chart .dot.minutes { fill: var(--ink); }
 .swatch.minutes { background: var(--ink); }

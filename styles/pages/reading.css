@@ -25,9 +25,9 @@
 .name .title { display: block; font-weight: 500; overflow-wrap: anywhere; }
 .name .sub { display: block; margin-top: 2px; font-size: 0.78rem; font-weight: 400; color: var(--muted); }
 
-#chart .line.pages { stroke: var(--ink); }
-#chart .line.minutes { stroke: var(--accent-line); }
-#chart .dot.pages { fill: var(--ink); }
-#chart .dot.minutes { fill: var(--accent-line); }
+.chart .line.pages { stroke: var(--ink); }
+.chart .line.minutes { stroke: var(--accent-line); }
+.chart .dot.pages { fill: var(--ink); }
+.chart .dot.minutes { fill: var(--accent-line); }
 .swatch.pages { background: var(--ink); }
 .swatch.minutes { background: var(--accent-line); }

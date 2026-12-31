@@ -1,6 +1,6 @@
 import {
   db, initGate, createSaveTracker, describeFirestoreError,
-  collection, doc, query, orderBy, onSnapshot, addDoc, deleteDoc,
+  collection, doc, query, orderBy, onSnapshot, addDoc, setDoc, deleteDoc,
 } from "../../shared/firebase.js";
 import { drawLineChart } from "../../shared/chart.js";
 import { pad, dateLabel } from "../../shared/dates.js";
@@ -8,6 +8,10 @@ import { pad, dateLabel } from "../../shared/dates.js";
 const MIN_KG = 20;
 const MAX_KG = 500;
 const CHART_LOGS = 60;
+const MIN_CM = 100;
+const MAX_CM = 250;
+const GENDER_NAMES = { male: "Male", female: "Female" };
+const NO_VALUE = "—";
 
 const wrapEl = document.getElementById("table-wrap");
 const rowsEl = document.getElementById("rows");
@@ -24,6 +28,15 @@ const formEl = document.getElementById("weight-form");
 const inputEl = document.getElementById("weight-input");
 const dialogErrorEl = document.getElementById("weight-error");
 const cancelEl = document.getElementById("weight-cancel");
+const bmiChartEl = document.getElementById("bmi-chart");
+const bodyButtonEl = document.getElementById("open-body");
+const bodyDialogEl = document.getElementById("body-dialog");
+const bodyFormEl = document.getElementById("body-form");
+const heightEl = document.getElementById("height-input");
+const genderEl = document.getElementById("gender-input");
+const bodyErrorEl = document.getElementById("body-error");
+const bodyCancelEl = document.getElementById("body-cancel");
+const BODY_BUTTON_TEXT = bodyButtonEl.textContent;  // shown while nothing is set
 
 // One document per log, under the signed-in person's own path: { kg, at }. "at" is the moment of
 // the log in milliseconds, so the date and time shown are worked out from it, never typed.
@@ -33,6 +46,10 @@ const weightDoc = (id) => doc(db, "users", userId, "weights", id);
 const saves = createSaveTracker(statusEl, showError);
 
 let weights = [];  // oldest first
+// Kept in the account's settings: { heightCm, gender }, each null when not set. BMI is worked out from
+// the current height and never stored, so correcting the height corrects every row.
+let body = { heightCm: null, gender: null };
+const settingsRef = () => doc(db, "users", userId, "meta", "settings");
 
 function showError(err) {
   errorEl.textContent = typeof err === "string" ? err : describeFirestoreError(err);
@@ -64,6 +81,30 @@ function listen() {
   }, showError);
 }
 
+function isValidHeight(value) {
+  return Number.isFinite(value) && value >= MIN_CM && value <= MAX_CM;
+}
+
+function listenBody() {
+  return onSnapshot(settingsRef(), (snap) => {
+    const data = snap.exists() ? snap.data() : {};
+    body = {
+      heightCm: isValidHeight(data.heightCm) ? data.heightCm : null,
+      gender: Object.hasOwn(GENDER_NAMES, data.gender) ? data.gender : null,
+    };
+    render();
+  }, showError);
+}
+
+// null while the height is not known
+function bmiOf(kg) {
+  if (body.heightCm === null) {
+    return null;
+  }
+  const metres = body.heightCm / 100;
+  return kg / (metres * metres);
+}
+
 /* ---------- display ---------- */
 
 // Local time, not UTC, so the log shows the clock on the wall when it was made.
@@ -91,8 +132,13 @@ function makeRow(weight) {
 
   const weightCell = document.createElement("td");
   weightCell.className = "cell";
+  weightCell.textContent = formatKg(weight.kg);
+
+  const bmiCell = document.createElement("td");
+  bmiCell.className = "cell";
+  const bmi = bmiOf(weight.kg);
   const value = document.createElement("span");
-  value.textContent = formatKg(weight.kg);
+  value.textContent = bmi === null ? NO_VALUE : bmi.toFixed(1);
   const remove = document.createElement("button");
   remove.type = "button";
   remove.className = "icon del";
@@ -106,9 +152,9 @@ function makeRow(weight) {
   const inner = document.createElement("div");
   inner.className = "weight-inner";
   inner.append(value, remove);
-  weightCell.append(inner);
+  bmiCell.append(inner);
 
-  row.append(dateCell, timeCell, weightCell);
+  row.append(dateCell, timeCell, weightCell, bmiCell);
   return row;
 }
 
@@ -156,11 +202,76 @@ function renderChart() {
   });
 }
 
+function renderBmiChart() {
+  // without a height there is nothing to draw, only the empty chart with a hint
+  const shown = body.heightCm === null ? [] : weights.slice(-CHART_LOGS);
+  const labels = shown.map((weight) => dateLabel(new Date(weight.at)));
+  const values = shown.map((weight) => bmiOf(weight.kg));
+  drawLineChart(bmiChartEl, {
+    labels: labels,
+    zoom: true,
+    emptyMin: 18,
+    emptyMax: 30,
+    emptyText: body.heightCm === null ? "Add your height to see BMI" : "No weights yet",
+    series: [
+      {
+        name: "weight",
+        values: values,
+        tip: (index) => labels[index] + " " + timeLabel(shown[index].at) + ": BMI " + values[index].toFixed(1),
+      },
+    ],
+  });
+}
+
+function renderBodyButton() {
+  const parts = [];
+  if (body.heightCm !== null) {
+    parts.push("Height " + body.heightCm + " cm");
+  }
+  if (body.gender !== null) {
+    parts.push(GENDER_NAMES[body.gender]);
+  }
+  bodyButtonEl.textContent = parts.length === 0 ? BODY_BUTTON_TEXT : parts.join(" · ");
+}
+
 function render() {
   renderTable();
   renderStats();
   renderChart();
+  renderBmiChart();
+  renderBodyButton();
 }
+
+/* ---------- height and gender ---------- */
+
+bodyButtonEl.addEventListener("click", () => {
+  heightEl.value = body.heightCm === null ? "" : String(body.heightCm);
+  genderEl.value = body.gender === null ? "" : body.gender;
+  bodyErrorEl.hidden = true;
+  bodyDialogEl.showModal();
+});
+
+bodyFormEl.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = heightEl.value.trim();
+  const height = text === "" ? null : Math.round(Number(text) * 10) / 10;
+  if (heightEl.validity.badInput || (height !== null && !isValidHeight(height))) {
+    bodyErrorEl.textContent = "Enter your height in cm, from " + MIN_CM + " to " + MAX_CM + ", for example 175.";
+    bodyErrorEl.hidden = false;
+    return;
+  }
+  body = { heightCm: height, gender: genderEl.value === "" ? null : genderEl.value };  // shown at once
+  saves.track(setDoc(settingsRef(), body, { merge: true }));
+  render();
+  bodyDialogEl.close();
+});
+
+bodyCancelEl.addEventListener("click", () => bodyDialogEl.close());
+bodyDialogEl.addEventListener("click", (event) => {
+  if (event.target === bodyDialogEl) {
+    bodyDialogEl.close();
+  }
+});
 
 /* ---------- logging a weight ---------- */
 
@@ -207,14 +318,20 @@ initGate({
     userId = user.uid;
     render();
     const unsubscribe = listen();
+    const unsubscribeBody = listenBody();
     return () => {
       unsubscribe();
+      unsubscribeBody();
+      if (bodyDialogEl.open) {
+        bodyDialogEl.close();
+      }
       if (dialogEl.open) {
         dialogEl.close();
       }
       userId = null;
       // drop the data from memory and screen when signing out
       weights = [];
+      body = { heightCm: null, gender: null };
       render();
     };
   },
